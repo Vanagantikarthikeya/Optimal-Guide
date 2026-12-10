@@ -1,0 +1,185 @@
+const problems=[
+ {id:'two-sum',title:'Two Sum',topic:'Arrays',difficulty:'Easy',time:'15 min',desc:'Find the two numbers that add to a target.',statement:'Given an array of integers nums and an integer target, return the indices of two numbers such that they add up to target. You may assume each input has exactly one solution, and you may not use the same element twice.',example:'Input: nums = [2, 7, 11, 15], target = 9\nOutput: [0, 1]\n\nBecause nums[0] + nums[1] = 9.',constraints:['2 ≤ nums.length ≤ 10⁴','-10⁹ ≤ nums[i], target ≤ 10⁹','Exactly one valid answer exists.'],status:'In progress',templates:{'Python 3.12':'def two_sum(nums, target):\n    # Write your solution here\n    pass\n','JavaScript (Node 20)':'function twoSum(nums, target) {\n  // Write your solution here\n}\n','Java 21':'class Solution {\n  public int[] twoSum(int[] nums, int target) {\n    // Write your solution here\n    return new int[]{};\n  }\n}\n','C++ 17':'#include <vector>\nusing namespace std;\n\nvector<int> twoSum(vector<int>& nums, int target) {\n  // Write your solution here\n}\n'}},
+ {id:'palindrome',title:'Valid Palindrome',topic:'Recursion',difficulty:'Easy',time:'20 min',desc:'Decide whether a cleaned string reads the same backwards.',statement:'Given a string s, return true if it is a palindrome after converting letters to lowercase and removing non-alphanumeric characters. Try to describe the base case before coding.',example:'Input: s = "A man, a plan, a canal: Panama"\nOutput: true',constraints:['1 ≤ s.length ≤ 2 × 10⁵','s consists of printable ASCII characters.'],status:'Not started'},
+ {id:'anagram',title:'Group Anagrams',topic:'Hashing',difficulty:'Medium',time:'25 min',desc:'Collect strings that share the same character inventory.',statement:'Given an array of strings, group all anagrams together. The order of the answer does not matter.',example:'Input: ["eat", "tea", "tan", "ate", "nat", "bat"]\nOutput: [["bat"], ["nat", "tan"], ["ate", "eat", "tea"]]',constraints:['1 ≤ strs.length ≤ 10⁴','0 ≤ strs[i].length ≤ 100'],status:'Solved'},
+ {id:'islands',title:'Number of Islands',topic:'Graphs',difficulty:'Medium',time:'30 min',desc:'Count connected land regions in a grid.',statement:'Given a grid of 1s and 0s, return the number of islands. An island is connected horizontally or vertically.',example:'Input: [["1","1","0"],["0","1","0"],["1","0","1"]]\nOutput: 3',constraints:['1 ≤ m, n ≤ 300','grid[i][j] is 0 or 1'],status:'Not started'},
+ {id:'lru',title:'LRU Cache',topic:'Linked List',difficulty:'Hard',time:'45 min',desc:'Design a constant-time least-recently-used cache.',statement:'Design a data structure that follows the constraints of a Least Recently Used cache.',example:'Input: put(1,1), put(2,2), get(1)\nOutput: 1',constraints:['1 ≤ capacity ≤ 3000','At most 2 × 10⁵ operations'],status:'Not started'},
+ {id:'binary',title:'Binary Search',topic:'Searching',difficulty:'Easy',time:'15 min',desc:'Find a target index in a sorted array.',statement:'Given a sorted array and target, return its index or -1 if absent.',example:'Input: nums = [-1,0,3,5,9,12], target = 9\nOutput: 4',constraints:['1 ≤ nums.length ≤ 10⁴','All values are unique.'],status:'Solved'}
+];
+let current=problems[0], activeFilter='all', history=[], serverIdentity=null, activeView='dashboard', viewHistory=[];
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+function esc(v){return v.replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]))}
+function updateBackControls(){const available=viewHistory.length>0;$('#view-back').hidden=!available;$('#workspace-back').hidden=!available}
+function closeMobileMenu(){const menu=$('#mobile-menu'),toggle=$('#mobile-menu-toggle');menu.hidden=true;toggle.setAttribute('aria-expanded','false')}
+function switchView(id,{record=true}={}){if(id==='admin'&&!serverIdentity?.isAdmin){toast('Administrator access is required.','error');return}if(id===activeView)return;if(record)viewHistory.push(activeView);activeView=id;$$('.view').forEach(v=>v.classList.toggle('active',v.id===id));$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===id));const title={dashboard:'Your learning cockpit',practice:'Practice library',workspace:'Problem workspace',insights:'Learning intelligence',coach:'Your AI coach',admin:'Content studio',profile:'Your profile',privacy:'Privacy policy',disclosure:'Data disclosure'};const pageTitle=title[id]||'Optimal Guide';$('#page-title').textContent=pageTitle;document.title=pageTitle+' | OG — Optimal Guide';closeMobileMenu();updateBackControls();window.scrollTo(0,0)}
+function goBackView(){const previous=viewHistory.pop();if(previous)switchView(previous,{record:false});else switchView('dashboard',{record:false})}
+function renderHeat(){const values=[0,1,2,0,1,2,1,0,2,1,1,0,2,2,1,0,1,2,1,2,2,1,0,1,2,2,1,2];$('#heatmap').innerHTML=values.map(v=>`<i class="${v===2?'hot':v===1?'on':''}"></i>`).join('')}
+function diff(d){return `<span class="difficulty ${d.toLowerCase()}">${d}</span>`}
+function renderRecommended(){ $('#recommended-list').innerHTML=problems.slice(0,3).map((p,i)=>`<div class="problem-row"><span class="number">0${i+1}</span><span><strong>${p.title}</strong><small>${p.topic} · ${p.time}</small></span>${diff(p.difficulty)}<button class="text-btn" data-open-problem="${p.id}">Open</button></div>`).join('')}
+function renderHistory(){ $('#submission-history').innerHTML=history.map(h=>`<div class="history-row"><span>${h.when}</span><b style="color:${h.ok?'var(--aqua)':'var(--danger)'}">${h.result}</b></div>`).join('')}
+function toast(message,type='success'){const t=$('#toast');t.textContent=message;t.className='toast-'+type+' show';setTimeout(()=>t.classList.remove('show'),2600)}
+const hints={concept:['Concept first','Two Sum becomes simpler when you treat every number as a possible partner. The useful question is: “what value would complete the target for this number?”'],approach:['Approach, not answer','Scan once from left to right. Keep only information from earlier items, then ask whether the current item’s complement has already appeared.'],pseudocode:['Pseudocode nudge','Create an empty lookup. For each value: compute complement; if complement is in lookup, return those two indices; otherwise store the current value and index.'],explanation:['Why this works','The lookup gives constant-time complement checks, so each element is processed once. That reduces the nested-loop approach from O(n²) to O(n).']};
+function addCoach(stage){const h=hints[stage];const box=$('#chat-messages');box.innerHTML+=`<div class="message ai-msg"><strong>${h[0]}</strong><p>${h[1]}</p></div>`;box.scrollTop=box.scrollHeight;$$('.stage').forEach(x=>x.classList.toggle('active',x.dataset.stage===stage));}
+function renderAdmin(){$('#admin-table').innerHTML=problems.slice(0,4).map((p,i)=>`<tr><td><strong>${p.title}</strong><small>${p.topic}</small></td><td>v1.${i+1}</td><td>Public</td><td>${12+i*4} cases</td><td><span class="tag">Published</span></td></tr>`).join('')}
+document.addEventListener('click',e=>{const v=e.target.closest('[data-view]');if(v)switchView(v.dataset.view);const p=e.target.closest('[data-open-problem]');if(p)openProblem(p.dataset.openProblem);const filter=e.target.closest('.filter');if(filter){activeFilter=filter.dataset.filter;$$('.filter').forEach(x=>x.classList.toggle('active',x===filter));renderCatalog()}const stage=e.target.closest('.stage');if(stage)addCoach(stage.dataset.stage)});
+renderHeat();renderRecommended();
+
+/* Local editor assistance deliberately reports syntax only; the judge owns correctness. */
+function plainEscape(value){return value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function syntaxMarkup(source){
+  let safe=plainEscape(source);
+  safe=safe.replace(/(#[^\n]*|\/\/[^\n]*)/g,'<span class="tok-comment">$1</span>');
+  safe=safe.replace(/(&quot;[^&]*?&quot;|'[^']*?')/g,'<span class="tok-string">$1</span>');
+  safe=safe.replace(/\b(def|function|class|return|if|else|for|while|in|new|public|private|static|void|int|boolean|true|false|import|from|using|namespace)\b/g,'<span class="tok-key">$1</span>');
+  safe=safe.replace(/\b(\d+)\b/g,'<span class="tok-num">$1</span>');
+  safe=safe.replace(/\b([A-Za-z_]\w*)(?=\s*\()/g,'<span class="tok-fn">$1</span>');
+  return safe;
+}
+function bracketsBalanced(source){const stack=[];const pairs={')':'(',']':'[','}':'{'};for(const char of source){if('([{'.includes(char))stack.push(char);if(')]}'.includes(char)&&stack.pop()!==pairs[char])return false}return stack.length===0}
+function updateSyntax(){
+  const editor=$('#code-editor'), layer=$('#syntax-layer code'), state=$('#syntax-state');
+  const valid=bracketsBalanced(editor.value);
+  layer.innerHTML=syntaxMarkup(editor.value)+(editor.value.endsWith('\n')?'':'\n');
+  state.textContent=valid?'● Syntax structure looks balanced':'● Check unmatched brackets';
+  state.className=valid?'syntax-ok':'syntax-error';
+}
+function run(){
+  const code=$('#code-editor').value.trim();
+  if(!code){toast('Add code before checking it.','error');return}
+  updateSyntax();
+  $('#console-state').textContent=$('#syntax-state').textContent.replace('● ','');
+  $('#console-output').textContent='This local check colours syntax structure only. It cannot prove an algorithm is correct. A secure judge must run the code against approved public and hidden test suites.';
+}
+function submit(){
+  $('#console-state').textContent='Judge connection required';
+  $('#console-output').textContent='No submission was sent. Connect authentication and the isolated evaluator before results, runtimes, or test-case verdicts are displayed.';
+  toast('No fake verdict created — connect the judge first.','error');
+}
+$('#view-back').addEventListener('click',goBackView);
+$('#workspace-back').addEventListener('click',goBackView);
+$('#brand-home').addEventListener('click',(event)=>{event.preventDefault();switchView('dashboard')});
+$('#mobile-menu-toggle').addEventListener('click',()=>{const menu=$('#mobile-menu'),open=menu.hidden;menu.hidden=!open;$('#mobile-menu-toggle').setAttribute('aria-expanded',String(open))});
+updateBackControls();
+$('#run-code').addEventListener('click',run);
+$('#submit-code').addEventListener('click',submit);
+$('#problem-search').addEventListener('input',renderCatalog);
+$('#code-editor').addEventListener('input',updateSyntax);
+$('#code-editor').addEventListener('scroll',()=>{$('#syntax-layer').scrollTop=$('#code-editor').scrollTop;$('#syntax-layer').scrollLeft=$('#code-editor').scrollLeft});
+$('#sign-in').addEventListener('click',()=>toast('Authentication is not connected yet; no profile data is fabricated.'));
+$('#language-select').addEventListener('change',updateSyntax);
+document.querySelectorAll('.admin-stats strong').forEach((node)=>node.textContent='—');
+document.querySelectorAll('.admin-stats small').forEach((node)=>node.textContent='Connect the content service');
+$('#admin-table').innerHTML='<tr><td colspan="5" class="muted">No catalogue service connected. Published versions will appear here from the authoritative content API.</td></tr>';
+document.querySelectorAll('.score-line').forEach((node)=>node.remove());
+document.querySelectorAll('.sequence').forEach((node)=>node.innerHTML='<div class="empty-state"><span>✦</span><p>Recommendations appear only after verified practice activity exists.</p></div>');
+$('.readiness strong').textContent='—';
+$('.readiness span').innerHTML='not calculated<br><small>no verified activity yet</small>';
+document.querySelector('#insights .insight-grid .panel:nth-child(2) h3').textContent='Start with a real baseline';
+document.querySelector('#insights .insight-grid .panel:nth-child(2) p.muted').textContent='Complete varied, verified problems and OG will identify meaningful patterns without guessing at your strengths or weaknesses.';
+document.querySelector('#insights .insight-grid .panel:nth-child(2) button').textContent='Choose a problem';
+document.addEventListener('click',(event)=>{if(event.target.closest('[data-open-problem]'))setTimeout(updateSyntax,0)});
+function clearUnverifiedCatalogueStates(){
+  document.querySelectorAll('.catalog .card-foot span:last-of-type').forEach((node)=>node.textContent='Sign in to track');
+  const path=document.querySelector('.path-card');
+  if(path){const detail=path.querySelector('p:not(.eyebrow)');const progress=path.querySelector('small');if(detail)detail.textContent='Sign in to let OG create a milestone from your verified activity.';if(progress)progress.textContent='No verified progress yet';}
+}
+clearUnverifiedCatalogueStates();
+document.addEventListener('click',(event)=>{if(event.target.closest('[data-view="practice"],[data-filter]'))setTimeout(clearUnverifiedCatalogueStates,0)});
+updateSyntax();
+
+var practiceMeta={
+  'two-sum':{related:['Hashing','Complement lookup']},
+  'palindrome':{related:['Strings','Two pointers','Recursive base case']},
+  'anagram':{related:['Strings','Frequency map']},
+  'islands':{related:['DFS','BFS','Grid traversal']},
+  'lru':{related:['Hashing','Doubly linked list']},
+  'binary':{related:['Sorted arrays','Divide and conquer']}
+};
+function catalogueTerms(problem){return [problem.title,problem.topic,problem.difficulty].concat((((practiceMeta||{})[problem.id])||{related:[]}).related).join(' ').toLowerCase()}
+function renderCatalog(){
+  const query=$('#problem-search').value.trim().toLowerCase();
+  const shown=problems.filter((problem)=>{const meta=((practiceMeta||{})[problem.id])||{related:[]};const filterMatch=activeFilter==='all'||problem.difficulty===activeFilter||problem.topic===activeFilter||meta.related.includes(activeFilter);return filterMatch&&catalogueTerms(problem).includes(query)});
+  const status=$('#catalog-status');
+  status.textContent=shown.length+' of '+problems.length+' problems'+(activeFilter==='all'?'':' · '+activeFilter)+(query?' · search: “'+query+'”':'');
+  const html=shown.map((problem)=>{const meta=((practiceMeta||{})[problem.id])||{related:[]};const tags=meta.related.map((tag)=>'<span>'+esc(tag)+'</span>').join('');return '<article class="problem-card" data-open-problem="'+problem.id+'"><div class="card-top"><span class="topic">'+esc(problem.topic.toUpperCase())+'</span>'+diff(problem.difficulty)+'</div><h3>'+esc(problem.title)+'</h3><p>'+esc(problem.desc)+'</p><div class="related-tags">'+tags+'</div><div class="card-foot"><span>'+esc(problem.time)+'</span><span>·</span><span class="draft-note">Sign in to track</span><button class="text-btn" data-open-problem="'+problem.id+'" aria-label="Solve '+esc(problem.title)+'">Solve</button></div></article>'}).join('');
+  $('#catalog').innerHTML=html||'<div class="catalog-empty"><span>⌕</span><h3>No matching problems</h3><p>Try a different search term or clear your active filters.</p><button class="primary" id="reset-filters">Reset filters</button></div>';
+}
+function draftKey(){return 'og:draft:'+current.id+':'+$('#language-select').value}
+function loadDraft(){try{return localStorage.getItem(draftKey())}catch{return null}}
+function saveDraft(){try{localStorage.setItem(draftKey(),$('#code-editor').value)}catch{}}
+function openProblem(id){
+  current=problems.find((problem)=>problem.id===id)||problems[0];
+  $('#workspace-tags').textContent=current.topic+' · '+current.difficulty;
+  $('#problem-meta').textContent=current.topic.toUpperCase()+' · '+current.difficulty.toUpperCase()+' · '+current.time.toUpperCase();
+  $('#problem-title').textContent=current.title;
+  $('#problem-statement').textContent=current.statement;
+  $('#problem-example').textContent=current.example;
+  $('#problem-constraints').innerHTML=current.constraints.map((constraint)=>'<li>'+esc(constraint)+'</li>').join('');
+  $('#code-editor').value=loadDraft()||template();
+  $('#console-state').textContent='Editing locally';
+  $('#console-output').textContent='Guest drafts are stored only in this browser. Sign in to sync them and connect the isolated judge for verified results.';
+  renderHistory();updateSyntax();switchView('workspace');
+}
+$('#code-editor').addEventListener('input',saveDraft);
+$('#language-select').addEventListener('change',()=>{$('#code-editor').value=loadDraft()||template();updateSyntax()});
+$('#problem-search').addEventListener('keydown',(event)=>{if(event.key==='Escape'){event.preventDefault();event.currentTarget.value='';renderCatalog();}});
+document.addEventListener('click',(event)=>{
+  const filter=event.target.closest('.filter');
+  if(filter){setTimeout(()=>$$('.filter').forEach((button)=>button.setAttribute('aria-pressed',String(button===filter))),0)}
+  if(event.target.closest('#reset-filters')){activeFilter='all';$('#problem-search').value='';$$('.filter').forEach((button)=>{const active=button.dataset.filter==='all';button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))});renderCatalog()}
+});
+renderCatalog();
+
+function template(){
+  const language=$('#language-select').value;
+  const name=current.id.replace(/-([a-z])/g,(_,letter)=>letter.toUpperCase());
+  if(language==='Python 3.12')return 'def '+name+'(input_data):\n    # Write your solution here\n    pass\n';
+  if(language==='JavaScript (Node 20)')return 'function '+name+'(inputData) {\n  // Write your solution here\n}\n';
+  if(language==='Java 21')return 'class Solution {\n  public Object '+name+'(Object inputData) {\n    // Write your solution here\n    return null;\n  }\n}\n';
+  return '#include <bits/stdc++.h>\nusing namespace std;\n\nclass Solution {\npublic:\n  void '+name+'() {\n    // Write your solution here\n  }\n};\n';
+}
+$('#new-problem').addEventListener('click',()=>toast('Connect the content service to create and store a problem draft.'));
+$('.icon-btn').addEventListener('click',()=>toast('No new notifications.'));
+
+function appendCoachMessage(kind, title, body) {
+  const node=document.createElement('div'); node.className='message '+(kind==='ai'?'ai-msg':'');
+  const heading=document.createElement('strong'); heading.textContent=title;
+  const text=document.createElement('p'); text.textContent=body;
+  node.append(heading,text); $('#chat-messages').append(node); $('#chat-messages').scrollTop=$('#chat-messages').scrollHeight;
+}
+$('#coach-form').addEventListener('submit',async(event)=>{
+  event.preventDefault();event.stopImmediatePropagation();
+  const input=$('#coach-input');const message=input.value.trim();if(!message)return;
+  const stage=document.querySelector('.stage.active')?.dataset.stage||'concept';
+  appendCoachMessage('user','You',message);input.value='';
+  appendCoachMessage('ai','Nova is thinking…','Creating a '+stage+'-level hint without exposing a solution.');
+  const pending=$('#chat-messages .message:last-child');
+  try{
+    const codeReview=/\b(code|bug|error|debug|complexity|runtime|syntax|review)\b/i.test(message);
+    const token=localStorage.getItem('og:access-token');
+    const headers={'Content-Type':'application/json'};if(token)headers.Authorization='Bearer '+token;
+    const response=await fetch('/api/coach',{method:'POST',headers,body:JSON.stringify({stage,mode:codeReview?'code_review':'mentor',problemId:current.id,language:$('#language-select').value,learnerMessage:message,code:codeReview?$('#code-editor').value:'',learnerSession:mentorSummary()})});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||'AI Coach is unavailable.');
+    pending.querySelector('strong').textContent='Nova · '+stage;
+    pending.querySelector('p').textContent=data.hint;
+  }catch(error){const signInNeeded=error.message==='Sign in is required.';pending.querySelector('strong').textContent=signInNeeded?'Sign in to use Nova':'AI Coach setup needed';pending.querySelector('p').textContent=signInNeeded?'Nova uses your secure OG account so coaching and learning context stay private.':error.message==='AI Coach is not configured yet.'?'Add GEMINI_API_KEY to the server environment to enable coaching.':error.message;}
+},true);
+
+const mentorState={startedAt:Date.now(),activeSeconds:0,problemStartedAt:null,topicVisits:{},hintStages:{},breakShown:false};
+function mentorEnabled(){try{return localStorage.getItem('og:mentor-consent')==='true'}catch{return false}}
+function mentorSummary(){
+  if(!mentorEnabled())return null;
+  return {activeMinutes:Math.round(mentorState.activeSeconds/60),currentProblemMinutes:mentorState.problemStartedAt?Math.round((Date.now()-mentorState.problemStartedAt)/60000):0,topicVisits:mentorState.topicVisits,hintStages:mentorState.hintStages,scope:'current OG session only'};
+}
+function showBreakPrompt(){
+  if(mentorState.breakShown||!mentorEnabled())return;mentorState.breakShown=true;
+  const card=document.createElement('aside');card.className='mentor-break';card.setAttribute('role','dialog');
+  card.innerHTML="<strong>You've been focused for a while.</strong><p>Take a short stretch, drink water, or look away from the screen for two minutes. Your draft is kept locally.</p><div><button class=\"secondary\" type=\"button\">Keep going</button><button class=\"primary\" type=\"button\">Start a 2-min break</button></div>";
+  card.querySelector('.secondary').onclick=()=>card.remove();card.querySelector('.primary').onclick=()=>{card.querySelector('p').textContent='Break started. Come back when you feel ready.';setTimeout(()=>{card.remove();mentorState.breakShown=false},120000)};document.body.append(card);
+}
+setInterval(()=>{if(document.visibilityState==='visible'&&document.hasFocus()){mentorState.activeSeconds+=60;if(mentorState.activeSeconds>=2700)showBreakPrompt()}},60000);
+$('#mentor-consent').checked=mentorEnabled();
+$('#mentor-consent').addEventListener('change',(event)=>{try{localStorage.setItem('og:mentor-consent',String(event.target.checked))}catch{}toast(event.target.checked?'Personal mentor insights are enabled for this browser.':'Personal mentor insights are paused.');});
+document.addEventListener('click',(event)=>{const problemButton=event.target.closest('[data-open-problem]');if(problemButton){setTimeout(()=>{mentorState.problemStartedAt=Date.now();mentorState.topicVisits[current.topic]=(mentorState.topicVisits[current.topic]||0)+1},0)}const stage=event.target.closest('.stage');if(stage){mentorState.hintStages[stage.dataset.stage]=(mentorState.hintStages[stage.dataset.stage]||0)+1}});
+async function syncVerifiedIdentity(){try{const token=localStorage.getItem('og:access-token');if(!token)return;const response=await fetch('/api/me',{headers:{Authorization:'Bearer '+token}});if(!response.ok)return;const data=await response.json();serverIdentity=data.user;$$('[data-admin-only]').forEach(node=>node.hidden=!serverIdentity.isAdmin)}catch{/* Server authorization remains authoritative. */}}
+syncVerifiedIdentity();

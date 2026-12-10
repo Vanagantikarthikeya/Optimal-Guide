@@ -1,0 +1,9 @@
+{
+  "name": "og-optimal-guide",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/security.test.mjs && node tests/frontend-smoke.mjs",
+    "audit": "npm audit --omit=dev"
+  }
+}
