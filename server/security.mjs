@@ -30,6 +30,15 @@ export function sanitizeCoachPayload(payload) {
   return { stage, mode, language, problemId: sanitizeText(payload.problemId, 80, 'problem ID'), learnerMessage: sanitizeText(payload.learnerMessage, 1600, 'message'), code: payload.code === undefined || payload.code === '' ? '' : sanitizeText(payload.code, 12000, 'code'), learnerSession };
 }
 
+export function sanitizeSubmissionPayload(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new HttpError(400, 'Invalid request body.');
+  const problemId = sanitizeText(payload.problemId, 80, 'problem ID');
+  const language = sanitizeText(payload.language, 40, 'language');
+  const source = sanitizeText(payload.source, 30000, 'source code');
+  if (!SAFE_LANGUAGES.has(language)) throw new HttpError(400, 'Unsupported language.');
+  return { problemId, language, source };
+}
+
 export async function readJsonBody(req, maxBytes = 20000) {
   if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('application/json')) throw new HttpError(415, 'Expected application/json.');
   let raw = ''; let size = 0;

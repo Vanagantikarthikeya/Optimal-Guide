@@ -3,7 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/security.test.mjs && node tests/frontend-smoke.mjs",
+    "test": "node tests/security.test.mjs && node tests/judge-adapter.test.mjs && node tests/content-import.test.mjs && node tests/frontend-smoke.mjs",
+    "content:pilot:dry-run": "node tools/content-import.mjs --pack \"D:\\OG\\OG content\\og-content\" --scope pilot",
+    "content:recommended:dry-run": "node tools/content-import.mjs --pack \"D:\\OG\\OG content\\og-content\" --scope recommended",
     "audit": "npm audit --omit=dev"
+  },
+  "devDependencies": {
+    "supabase": "^3.6.0"
   }
 }

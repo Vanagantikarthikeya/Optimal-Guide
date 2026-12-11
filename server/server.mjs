@@ -2,8 +2,12 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
 import { createGeminiHint } from './gemini-coach.mjs';
-import { HttpError, assertSameOrigin, corsHeaders, createRateLimiter, httpsRedirectLocation, isAdminUser, readJsonBody, requestIp, requireAdmin, requireAuthenticatedUser, sanitizeCoachPayload, securityHeaders } from './security.mjs';
+import { HttpError, assertSameOrigin, corsHeaders, createRateLimiter, httpsRedirectLocation, isAdminUser, readJsonBody, requestIp, requireAdmin, requireAuthenticatedUser, sanitizeCoachPayload, sanitizeSubmissionPayload, securityHeaders } from './security.mjs';
 import { getPublicProblemContext } from './problem-catalog.mjs';
+import { catalogFromDatabase, profileFromDatabase, supabaseRest } from './supabase-rest.mjs';
+import { enqueueIsolatedSubmission, judgeConfigured } from './judge-adapter.mjs';
+import { passwordAuth, sanitizeCredentials } from './auth.mjs';
+import { verifyTurnstile } from './turnstile.mjs';
 const root = resolve('dist');
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
 const apiLimiter = createRateLimiter({ limit: Number(process.env.API_RATE_LIMIT || 12), windowMs: 60_000 });
@@ -17,8 +21,42 @@ createServer(async (req, res) => {
     const rate = apiLimiter(requestIp(req));
     if (!rate.allowed) return sendJson(req, res, 429, { error: 'Too many requests. Please try again shortly.' }, { 'Retry-After': String(rate.retryAfter) });
     try {
+      // These are the sole unauthenticated API actions. They are rate-limited,
+      // same-origin, CAPTCHA verified, and hand credentials only to Supabase Auth.
+      if (req.method === 'POST' && (path === '/api/auth/sign-in' || path === '/api/auth/sign-up')) {
+        const body = sanitizeCredentials(await readJsonBody(req));
+        await verifyTurnstile(body.captchaToken, requestIp(req));
+        const result = await passwordAuth({ action: path.endsWith('sign-up') ? 'signup' : 'signin', ...body });
+        return sendJson(req, res, 200, result);
+      }
       const user = await requireAuthenticatedUser(req);
-      if (req.method === 'GET' && path === '/api/me') return sendJson(req, res, 200, { user: { id: user.id, isAdmin: isAdminUser(user) } });
+      if (req.method === 'GET' && path === '/api/me') {
+        const profile = await profileFromDatabase(req, user.id);
+        return sendJson(req, res, 200, { user: { id: user.id, isAdmin: isAdminUser(user) }, profile, judge: { enabled: judgeConfigured() } });
+      }
+      if (req.method === 'GET' && path === '/api/catalog') return sendJson(req, res, 200, { problems: await catalogFromDatabase(req) });
+      if (req.method === 'PATCH' && path === '/api/profile') {
+        const body = await readJsonBody(req);
+        const displayName = body.displayName === undefined ? null : String(body.displayName).normalize('NFC').replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 80);
+        const targetRole = body.targetRole === undefined ? null : String(body.targetRole).normalize('NFC').replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 80);
+        const preferredLanguages = Array.isArray(body.preferredLanguages) ? body.preferredLanguages.filter((item) => typeof item === 'string' && ['Python 3.12', 'JavaScript (Node 20)', 'Java 21', 'C++ 23'].includes(item)).slice(0, 4) : [];
+        const mentorInsightsConsent = body.mentorInsightsConsent === true;
+        const rows = await supabaseRest(req, 'user_profiles?on_conflict=user_id', { method: 'POST', prefer: 'resolution=merge-duplicates,return=representation', body: { user_id: user.id, display_name: displayName || null, target_role: targetRole || null, preferred_languages: preferredLanguages, mentor_insights_consent: mentorInsightsConsent } });
+        return sendJson(req, res, 200, { profile: rows[0] || null });
+      }
+      if (req.method === 'POST' && path === '/api/submissions') {
+        if (!judgeConfigured()) throw new HttpError(503, 'Verified submissions are not enabled: the isolated judge is not configured.');
+        const body = sanitizeSubmissionPayload(await readJsonBody(req, 32000));
+        const catalog = await catalogFromDatabase(req);
+        const problem = catalog.find((entry) => entry.id === body.problemId);
+        const version = problem?.versions?.[0];
+        if (!version) throw new HttpError(404, 'Problem version not found.');
+        const rows = await supabaseRest(req, 'submissions', { method: 'POST', prefer: 'return=representation', body: { user_id: user.id, problem_version_id: version.id, language: body.language, source: body.source, runner_version: version.runnerVersion, status: 'QUEUED' } });
+        const submission = rows[0];
+        if (!submission?.id) throw new HttpError(503, 'Unable to queue submission.');
+        const job = await enqueueIsolatedSubmission({ submissionId: submission.id, language: body.language, source: body.source, runnerVersion: version.runnerVersion });
+        return sendJson(req, res, 202, { submission: { id: submission.id, status: 'QUEUED', jobId: job.id } });
+      }
       if (path.startsWith('/api/admin/')) { requireAdmin(user); return sendJson(req, res, 404, { error: 'API route not found.' }); }
       if (req.method === 'POST' && path === '/api/coach') { const body = sanitizeCoachPayload(await readJsonBody(req)); const problem = getPublicProblemContext(body.problemId); if (!problem) return sendJson(req, res, 404, { error: 'Problem not found.' }); const hint = await createGeminiHint({ ...body, problem }); return sendJson(req, res, 200, { hint }); }
       return sendJson(req, res, 404, { error: 'API route not found.' });

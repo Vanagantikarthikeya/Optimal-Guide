@@ -1,0 +1,28 @@
+import { strict as assert } from 'node:assert';
+import { execFileSync } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+const root = process.cwd();
+const pack = 'D:\\OG\\OG content\\og-content';
+const pilot = JSON.parse(execFileSync(process.execPath, ['tools/content-import.mjs', '--pack', pack, '--scope', 'pilot'], { cwd: root, encoding: 'utf8' }));
+assert.equal(pilot.mode, 'dry-run');
+assert.equal(pilot.draft, true);
+assert.equal(pilot.publicExamples, 3);
+assert.equal(pilot.templates.length, 4);
+assert.equal(pilot.judgeVerification, 'not connected');
+const selected = JSON.parse(execFileSync(process.execPath, ['tools/content-import.mjs', '--pack', pack, '--scope', 'recommended'], { cwd: root, encoding: 'utf8' }));
+assert.equal(selected.selected, 17);
+assert.equal(selected.readyToPublish, 0);
+assert.ok(selected.blocked.every((entry) => entry.importStatus === 'BLOCKED_PENDING_WRAPPERS_AND_ISOLATED_JUDGE'));
+const seed = await readFile(resolve(root, 'supabase', 'seed.sql'), 'utf8');
+const migration = await readFile(resolve(root, 'supabase', 'migrations', '20261211080334_content_import_pipeline.sql'), 'utf8');
+const browser = await readFile(resolve(root, 'dist', 'app.js'), 'utf8');
+assert.match(seed, /earliest-nearby-repeat/);
+assert.match(seed, /Original OG pilot[\s\S]*?earliest-nearby-repeat/);
+assert.doesNotMatch(seed, /E"/);
+assert.match(migration, /content_provenance/);
+assert.match(migration, /import_reviewed_problem/);
+assert.doesNotMatch(seed, /reference_private|private_cases/);
+assert.doesNotMatch(browser, /earliest_nearby_repeat|reference_private|private_cases/);
+console.log('PASS: pilot is draft-only, selected catalog is safely blocked, and private content is absent from browser assets.');

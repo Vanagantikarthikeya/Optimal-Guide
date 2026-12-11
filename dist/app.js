@@ -1,4 +1,4 @@
-const problems=[
+let problems=[
  {id:'two-sum',title:'Two Sum',topic:'Arrays',difficulty:'Easy',time:'15 min',desc:'Find the two numbers that add to a target.',statement:'Given an array of integers nums and an integer target, return the indices of two numbers such that they add up to target. You may assume each input has exactly one solution, and you may not use the same element twice.',example:'Input: nums = [2, 7, 11, 15], target = 9\nOutput: [0, 1]\n\nBecause nums[0] + nums[1] = 9.',constraints:['2 ≤ nums.length ≤ 10⁴','-10⁹ ≤ nums[i], target ≤ 10⁹','Exactly one valid answer exists.'],status:'In progress',templates:{'Python 3.12':'def two_sum(nums, target):\n    # Write your solution here\n    pass\n','JavaScript (Node 20)':'function twoSum(nums, target) {\n  // Write your solution here\n}\n','Java 21':'class Solution {\n  public int[] twoSum(int[] nums, int target) {\n    // Write your solution here\n    return new int[]{};\n  }\n}\n','C++ 17':'#include <vector>\nusing namespace std;\n\nvector<int> twoSum(vector<int>& nums, int target) {\n  // Write your solution here\n}\n'}},
  {id:'palindrome',title:'Valid Palindrome',topic:'Recursion',difficulty:'Easy',time:'20 min',desc:'Decide whether a cleaned string reads the same backwards.',statement:'Given a string s, return true if it is a palindrome after converting letters to lowercase and removing non-alphanumeric characters. Try to describe the base case before coding.',example:'Input: s = "A man, a plan, a canal: Panama"\nOutput: true',constraints:['1 ≤ s.length ≤ 2 × 10⁵','s consists of printable ASCII characters.'],status:'Not started'},
  {id:'anagram',title:'Group Anagrams',topic:'Hashing',difficulty:'Medium',time:'25 min',desc:'Collect strings that share the same character inventory.',statement:'Given an array of strings, group all anagrams together. The order of the answer does not matter.',example:'Input: ["eat", "tea", "tan", "ate", "nat", "bat"]\nOutput: [["bat"], ["nat", "tan"], ["ate", "eat", "tea"]]',constraints:['1 ≤ strs.length ≤ 10⁴','0 ≤ strs[i].length ≤ 100'],status:'Solved'},
@@ -60,10 +60,19 @@ function run(){
   $('#console-state').textContent=$('#syntax-state').textContent.replace('● ','');
   $('#console-output').textContent='This local check colours syntax structure only. It cannot prove an algorithm is correct. A secure judge must run the code against approved public and hidden test suites.';
 }
-function submit(){
-  $('#console-state').textContent='Judge connection required';
-  $('#console-output').textContent='No submission was sent. Connect authentication and the isolated evaluator before results, runtimes, or test-case verdicts are displayed.';
-  toast('No fake verdict created — connect the judge first.','error');
+async function submit(){
+  const source=$('#code-editor').value.trim();
+  const token=localStorage.getItem('og:access-token');
+  if(!source){toast('Add code before submitting.','error');return}
+  if(!token){$('#console-state').textContent='Sign in required';$('#console-output').textContent='Sign in before sending code to the isolated judge. Your draft remains in this browser.';switchView('profile');return}
+  $('#console-state').textContent='Queueing secure submission…';
+  try{
+    const response=await fetch('/api/submissions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({problemId:current.id,language:$('#language-select').value,source})});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||'Submission was not accepted.');
+    $('#console-state').textContent='Queued for isolated evaluation';
+    $('#console-output').textContent='Submission '+data.submission.id+' is queued. Verdicts are published only by the isolated judge; OG will not invent a result.';
+    toast('Submission queued securely.');
+  }catch(error){$('#console-state').textContent='Submission not sent';$('#console-output').textContent=error.message;toast(error.message,'error')}
 }
 $('#view-back').addEventListener('click',goBackView);
 $('#workspace-back').addEventListener('click',goBackView);
@@ -75,7 +84,6 @@ $('#submit-code').addEventListener('click',submit);
 $('#problem-search').addEventListener('input',renderCatalog);
 $('#code-editor').addEventListener('input',updateSyntax);
 $('#code-editor').addEventListener('scroll',()=>{$('#syntax-layer').scrollTop=$('#code-editor').scrollTop;$('#syntax-layer').scrollLeft=$('#code-editor').scrollLeft});
-$('#sign-in').addEventListener('click',()=>toast('Authentication is not connected yet; no profile data is fabricated.'));
 $('#language-select').addEventListener('change',updateSyntax);
 document.querySelectorAll('.admin-stats strong').forEach((node)=>node.textContent='—');
 document.querySelectorAll('.admin-stats small').forEach((node)=>node.textContent='Connect the content service');
@@ -191,5 +199,36 @@ setInterval(()=>{if(document.visibilityState==='visible'&&document.hasFocus()){m
 $('#mentor-consent').checked=mentorEnabled();
 $('#mentor-consent').addEventListener('change',(event)=>{try{localStorage.setItem('og:mentor-consent',String(event.target.checked))}catch{}toast(event.target.checked?'Personal mentor insights are enabled for this browser.':'Personal mentor insights are paused.');});
 document.addEventListener('click',(event)=>{const problemButton=event.target.closest('[data-open-problem]');if(problemButton){setTimeout(()=>{mentorState.problemStartedAt=Date.now();mentorState.topicVisits[current.topic]=(mentorState.topicVisits[current.topic]||0)+1},0)}const stage=event.target.closest('.stage');if(stage){mentorState.hintStages[stage.dataset.stage]=(mentorState.hintStages[stage.dataset.stage]||0)+1}});
-async function syncVerifiedIdentity(){try{const token=localStorage.getItem('og:access-token');if(!token)return;const response=await fetch('/api/me',{headers:{Authorization:'Bearer '+token}});if(!response.ok)return;const data=await response.json();serverIdentity=data.user;$$('[data-admin-only]').forEach(node=>node.hidden=!serverIdentity.isAdmin)}catch{/* Server authorization remains authoritative. */}}
+function authorizationHeaders(){const token=localStorage.getItem('og:access-token');return token?{Authorization:'Bearer '+token}:{}}
+function displayProfile(profile){
+  const signedIn=Boolean(serverIdentity);$('#auth-form').hidden=signedIn;$('#profile-form').hidden=!signedIn;$('#sign-out').hidden=!signedIn;
+  if(!signedIn)return;
+  const name=profile?.display_name||'Learner';$('#profile-heading').textContent='Welcome, '+name;
+  $('#profile-summary').textContent='Your account is connected. Only verified learning activity will sync to your profile.';
+  $('#profile-name').value=profile?.display_name||'';$('#profile-role').value=profile?.target_role||'';
+  [...$('#profile-languages').options].forEach(option=>option.selected=(profile?.preferred_languages||[]).includes(option.value));
+  $('#mentor-consent').checked=Boolean(profile?.mentor_insights_consent);
+  $('#workspace-status').textContent=window.ogJudgeEnabled?'Authenticated · judge connected':'Authenticated · judge not configured';
+  $('#submit-code').textContent=window.ogJudgeEnabled?'Submit for verification':'Judge setup required';
+}
+function fromCatalogApi(entry){
+  const version=entry.versions?.[0]||{};const templates={};(version.templates||[]).forEach(item=>templates[item.language]=item.source);
+  const first=version.examples?.[0];return {...entry,statement:version.statement||entry.desc,constraints:Array.isArray(version.constraints)?version.constraints:[],example:first?`Input: ${first.input_text}\nOutput: ${first.output_text}${first.explanation?`\n\n${first.explanation}`:''}`:'Public example will appear once published.',templates,status:'Not started'};
+}
+async function loadDatabaseCatalog(){
+  const response=await fetch('/api/catalog',{headers:authorizationHeaders()});if(!response.ok)throw new Error('Catalog data is unavailable.');
+  const data=await response.json();if(!Array.isArray(data.problems)||!data.problems.length)throw new Error('No published problems are available yet.');
+  problems=data.problems.map(fromCatalogApi);current=problems.find(item=>item.id===current.id)||problems[0];renderRecommended();renderCatalog();
+}
+async function syncVerifiedIdentity(){try{
+  const token=localStorage.getItem('og:access-token');if(!token){displayProfile(null);return}
+  const response=await fetch('/api/me',{headers:authorizationHeaders()});if(!response.ok){localStorage.removeItem('og:access-token');displayProfile(null);return}
+  const data=await response.json();serverIdentity=data.user;window.ogJudgeEnabled=Boolean(data.judge?.enabled);$$('[data-admin-only]').forEach(node=>node.hidden=!serverIdentity.isAdmin);displayProfile(data.profile);await loadDatabaseCatalog();
+}catch(error){displayProfile(null);}}
+$('#auth-form').addEventListener('submit',async(event)=>{event.preventDefault();const button=$('#auth-form button[type="submit"]');button.disabled=true;try{
+  const response=await fetch('/api/auth/sign-in',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('#auth-email').value,password:$('#auth-password').value,captchaToken:$('#captcha-token').value})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Sign-in failed.');if(!data.accessToken)throw new Error('Check your email to confirm your account before signing in.');localStorage.setItem('og:access-token',data.accessToken);toast('Signed in securely.');await syncVerifiedIdentity();
+}catch(error){toast(error.message,'error')}finally{button.disabled=false}});
+$('#sign-up').addEventListener('click',async()=>{const email=$('#auth-email').value,password=$('#auth-password').value,captchaToken=$('#captcha-token').value;try{const response=await fetch('/api/auth/sign-up',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,captchaToken})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Account creation failed.');if(data.accessToken){localStorage.setItem('og:access-token',data.accessToken);await syncVerifiedIdentity();}toast(data.requiresEmailConfirmation?'Check your email to confirm your account.':'Account created securely.')}catch(error){toast(error.message,'error')}});
+$('#sign-out').addEventListener('click',()=>{localStorage.removeItem('og:access-token');serverIdentity=null;window.ogJudgeEnabled=false;displayProfile(null);toast('Signed out. Local drafts remain on this device.')});
+$('#profile-form').addEventListener('submit',async(event)=>{event.preventDefault();try{const preferredLanguages=[...$('#profile-languages').selectedOptions].map(option=>option.value);const response=await fetch('/api/profile',{method:'PATCH',headers:{'Content-Type':'application/json',...authorizationHeaders()},body:JSON.stringify({displayName:$('#profile-name').value,targetRole:$('#profile-role').value,preferredLanguages,mentorInsightsConsent:$('#mentor-consent').checked})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Profile could not be saved.');displayProfile(data.profile);toast('Profile saved securely.')}catch(error){toast(error.message,'error')}});
 syncVerifiedIdentity();
