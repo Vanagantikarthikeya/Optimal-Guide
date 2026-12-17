@@ -18,20 +18,19 @@ let problems=[
 ];
 let current=problems[0], activeFilter='all', history=[], serverIdentity=null, activeView='dashboard', viewHistory=[];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const todayLabel=$('#today-label');if(todayLabel)todayLabel.textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',day:'2-digit',month:'long'}).format(new Date()).toUpperCase();
 function esc(v){return v.replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]))}
 function updateBackControls(){const available=viewHistory.length>0;$('#view-back').hidden=!available;$('#workspace-back').hidden=!available}
 function closeMobileMenu(){const menu=$('#mobile-menu'),toggle=$('#mobile-menu-toggle');menu.hidden=true;toggle.setAttribute('aria-expanded','false')}
 function switchView(id,{record=true}={}){if(id==='admin'&&!serverIdentity?.isAdmin){toast('Administrator access is required.','error');return}if(id===activeView)return;if(record)viewHistory.push(activeView);activeView=id;$$('.view').forEach(v=>v.classList.toggle('active',v.id===id));$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===id));const title={dashboard:'Your learning cockpit',practice:'Practice library',workspace:'Problem workspace',insights:'Learning intelligence',coach:'Your AI coach',admin:'Content studio',profile:'Your profile',privacy:'Privacy policy',disclosure:'Data disclosure'};const pageTitle=title[id]||'Optimal Guide';$('#page-title').textContent=pageTitle;document.title=pageTitle+' | OG — Optimal Guide';closeMobileMenu();updateBackControls();window.scrollTo(0,0)}
 function goBackView(){const previous=viewHistory.pop();if(previous)switchView(previous,{record:false});else switchView('dashboard',{record:false})}
-function renderHeat(){const values=[0,1,2,0,1,2,1,0,2,1,1,0,2,2,1,0,1,2,1,2,2,1,0,1,2,2,1,2];$('#heatmap').innerHTML=values.map(v=>`<i class="${v===2?'hot':v===1?'on':''}"></i>`).join('')}
+function renderHeat(){$('#heatmap').innerHTML=Array.from({length:28},()=>'<i></i>').join('')}
 function diff(d){return `<span class="difficulty ${d.toLowerCase()}">${d}</span>`}
 function renderRecommended(){ $('#recommended-list').innerHTML=problems.slice(0,3).map((p,i)=>`<div class="problem-row"><span class="number">0${i+1}</span><span><strong>${p.title}</strong><small>${p.topic} · ${p.time}</small></span>${diff(p.difficulty)}<button class="text-btn" data-open-problem="${p.id}">Open</button></div>`).join('')}
 function renderHistory(){ $('#submission-history').innerHTML=history.map(h=>`<div class="history-row"><span>${h.when}</span><b style="color:${h.ok?'var(--aqua)':'var(--danger)'}">${h.result}</b></div>`).join('')}
 function toast(message,type='success'){const t=$('#toast');t.textContent=message;t.className='toast-'+type+' show';setTimeout(()=>t.classList.remove('show'),2600)}
-const hints={concept:['Concept first','Two Sum becomes simpler when you treat every number as a possible partner. The useful question is: “what value would complete the target for this number?”'],approach:['Approach, not answer','Scan once from left to right. Keep only information from earlier items, then ask whether the current item’s complement has already appeared.'],pseudocode:['Pseudocode nudge','Create an empty lookup. For each value: compute complement; if complement is in lookup, return those two indices; otherwise store the current value and index.'],explanation:['Why this works','The lookup gives constant-time complement checks, so each element is processed once. That reduces the nested-loop approach from O(n²) to O(n).']};
-function addCoach(stage){const h=hints[stage];const box=$('#chat-messages');box.innerHTML+=`<div class="message ai-msg"><strong>${h[0]}</strong><p>${h[1]}</p></div>`;box.scrollTop=box.scrollHeight;$$('.stage').forEach(x=>x.classList.toggle('active',x.dataset.stage===stage));}
-function renderAdmin(){$('#admin-table').innerHTML=problems.slice(0,4).map((p,i)=>`<tr><td><strong>${p.title}</strong><small>${p.topic}</small></td><td>v1.${i+1}</td><td>Public</td><td>${12+i*4} cases</td><td><span class="tag">Published</span></td></tr>`).join('')}
-document.addEventListener('click',e=>{const v=e.target.closest('[data-view]');if(v)switchView(v.dataset.view);const p=e.target.closest('[data-open-problem]');if(p)openProblem(p.dataset.openProblem);const filter=e.target.closest('.filter');if(filter){activeFilter=filter.dataset.filter;$$('.filter').forEach(x=>x.classList.toggle('active',x===filter));renderCatalog()}const stage=e.target.closest('.stage');if(stage)addCoach(stage.dataset.stage)});
+function selectCoachStage(stage){$$('.stage').forEach(x=>x.classList.toggle('active',x.dataset.stage===stage));$('#coach-input').placeholder='Ask Nova for a '+stage+'-level hint…';}
+document.addEventListener('click',e=>{const v=e.target.closest('[data-view]');if(v)switchView(v.dataset.view);const p=e.target.closest('[data-open-problem]');if(p)openProblem(p.dataset.openProblem);const filter=e.target.closest('.filter');if(filter){activeFilter=filter.dataset.filter;$$('.filter').forEach(x=>x.classList.toggle('active',x===filter));renderCatalog()}const stage=e.target.closest('.stage');if(stage)selectCoachStage(stage.dataset.stage)});
 renderHeat();renderRecommended();
 
 /* Local editor assistance deliberately reports syntax only; the judge owns correctness. */
@@ -62,12 +61,11 @@ function run(){
 }
 async function submit(){
   const source=$('#code-editor').value.trim();
-  const token=localStorage.getItem('og:access-token');
   if(!source){toast('Add code before submitting.','error');return}
-  if(!token){$('#console-state').textContent='Sign in required';$('#console-output').textContent='Sign in before sending code to the isolated judge. Your draft remains in this browser.';switchView('profile');return}
+  if(!serverIdentity){$('#console-state').textContent='Sign in required';$('#console-output').textContent='Sign in before sending code to the isolated judge. Your draft remains in this browser.';switchView('profile');return}
   $('#console-state').textContent='Queueing secure submission…';
   try{
-    const response=await fetch('/api/submissions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({problemId:current.id,language:$('#language-select').value,source})});
+    const response=await fetch('/api/submissions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({problemId:current.id,language:$('#language-select').value,source})});
     const data=await response.json();if(!response.ok)throw new Error(data.error||'Submission was not accepted.');
     $('#console-state').textContent='Queued for isolated evaluation';
     $('#console-output').textContent='Submission '+data.submission.id+' is queued. Verdicts are published only by the isolated judge; OG will not invent a result.';
@@ -174,9 +172,7 @@ $('#coach-form').addEventListener('submit',async(event)=>{
   const pending=$('#chat-messages .message:last-child');
   try{
     const codeReview=/\b(code|bug|error|debug|complexity|runtime|syntax|review)\b/i.test(message);
-    const token=localStorage.getItem('og:access-token');
-    const headers={'Content-Type':'application/json'};if(token)headers.Authorization='Bearer '+token;
-    const response=await fetch('/api/coach',{method:'POST',headers,body:JSON.stringify({stage,mode:codeReview?'code_review':'mentor',problemId:current.id,language:$('#language-select').value,learnerMessage:message,code:codeReview?$('#code-editor').value:'',learnerSession:mentorSummary()})});
+    const response=await fetch('/api/coach',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stage,mode:codeReview?'code_review':'mentor',problemId:current.id,language:$('#language-select').value,learnerMessage:message,code:codeReview?$('#code-editor').value:'',learnerSession:mentorSummary()})});
     const data=await response.json();if(!response.ok)throw new Error(data.error||'AI Coach is unavailable.');
     pending.querySelector('strong').textContent='Nova · '+stage;
     pending.querySelector('p').textContent=data.hint;
@@ -199,7 +195,16 @@ setInterval(()=>{if(document.visibilityState==='visible'&&document.hasFocus()){m
 $('#mentor-consent').checked=mentorEnabled();
 $('#mentor-consent').addEventListener('change',(event)=>{try{localStorage.setItem('og:mentor-consent',String(event.target.checked))}catch{}toast(event.target.checked?'Personal mentor insights are enabled for this browser.':'Personal mentor insights are paused.');});
 document.addEventListener('click',(event)=>{const problemButton=event.target.closest('[data-open-problem]');if(problemButton){setTimeout(()=>{mentorState.problemStartedAt=Date.now();mentorState.topicVisits[current.topic]=(mentorState.topicVisits[current.topic]||0)+1},0)}const stage=event.target.closest('.stage');if(stage){mentorState.hintStages[stage.dataset.stage]=(mentorState.hintStages[stage.dataset.stage]||0)+1}});
-function authorizationHeaders(){const token=localStorage.getItem('og:access-token');return token?{Authorization:'Bearer '+token}:{}}
+function authorizationHeaders(){return {}}
+async function initialiseTurnstile(){
+  const help=$('#captcha-help'),token=$('#captcha-token'),host=$('#turnstile-widget');
+  try{
+    const response=await fetch('/api/public-config');const config=await response.json();if(!response.ok||!config.turnstileSiteKey)throw new Error('Bot protection is not configured.');
+    if(!window.turnstile){await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;script.onload=resolve;script.onerror=()=>reject(new Error('Secure verification could not load.'));document.head.append(script)})}
+    window.turnstile.render(host,{sitekey:config.turnstileSiteKey,callback:value=>{token.value=value;help.textContent='Verification complete.'},'expired-callback':()=>{token.value='';help.textContent='Verification expired. Please complete it again.'},'error-callback':()=>{token.value='';help.textContent='Verification could not complete. Please retry.'}});
+    help.textContent='Complete the secure verification to continue.';
+  }catch(error){help.textContent=error.message;}
+}
 function displayProfile(profile){
   const signedIn=Boolean(serverIdentity);$('#auth-form').hidden=signedIn;$('#profile-form').hidden=!signedIn;$('#sign-out').hidden=!signedIn;
   if(!signedIn)return;
@@ -221,14 +226,15 @@ async function loadDatabaseCatalog(){
   problems=data.problems.map(fromCatalogApi);current=problems.find(item=>item.id===current.id)||problems[0];renderRecommended();renderCatalog();
 }
 async function syncVerifiedIdentity(){try{
-  const token=localStorage.getItem('og:access-token');if(!token){displayProfile(null);return}
+  try{await loadDatabaseCatalog()}catch{/* Offline/static catalog remains usable until the public service is configured. */}
   const response=await fetch('/api/me',{headers:authorizationHeaders()});if(!response.ok){localStorage.removeItem('og:access-token');displayProfile(null);return}
   const data=await response.json();serverIdentity=data.user;window.ogJudgeEnabled=Boolean(data.judge?.enabled);$$('[data-admin-only]').forEach(node=>node.hidden=!serverIdentity.isAdmin);displayProfile(data.profile);await loadDatabaseCatalog();
 }catch(error){displayProfile(null);}}
 $('#auth-form').addEventListener('submit',async(event)=>{event.preventDefault();const button=$('#auth-form button[type="submit"]');button.disabled=true;try{
-  const response=await fetch('/api/auth/sign-in',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('#auth-email').value,password:$('#auth-password').value,captchaToken:$('#captcha-token').value})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Sign-in failed.');if(!data.accessToken)throw new Error('Check your email to confirm your account before signing in.');localStorage.setItem('og:access-token',data.accessToken);toast('Signed in securely.');await syncVerifiedIdentity();
+  if(!$('#captcha-token').value)throw new Error('Complete bot verification before signing in.');const response=await fetch('/api/auth/sign-in',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('#auth-email').value,password:$('#auth-password').value,captchaToken:$('#captcha-token').value})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Sign-in failed.');if(data.requiresEmailConfirmation)throw new Error('Check your email to confirm your account before signing in.');toast('Signed in securely.');await syncVerifiedIdentity();
 }catch(error){toast(error.message,'error')}finally{button.disabled=false}});
-$('#sign-up').addEventListener('click',async()=>{const email=$('#auth-email').value,password=$('#auth-password').value,captchaToken=$('#captcha-token').value;try{const response=await fetch('/api/auth/sign-up',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,captchaToken})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Account creation failed.');if(data.accessToken){localStorage.setItem('og:access-token',data.accessToken);await syncVerifiedIdentity();}toast(data.requiresEmailConfirmation?'Check your email to confirm your account.':'Account created securely.')}catch(error){toast(error.message,'error')}});
-$('#sign-out').addEventListener('click',()=>{localStorage.removeItem('og:access-token');serverIdentity=null;window.ogJudgeEnabled=false;displayProfile(null);toast('Signed out. Local drafts remain on this device.')});
+$('#sign-up').addEventListener('click',async()=>{const email=$('#auth-email').value,password=$('#auth-password').value,captchaToken=$('#captcha-token').value;try{if(!captchaToken)throw new Error('Complete bot verification before creating an account.');const response=await fetch('/api/auth/sign-up',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,captchaToken})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Account creation failed.');if(!data.requiresEmailConfirmation)await syncVerifiedIdentity();toast(data.requiresEmailConfirmation?'Check your email to confirm your account.':'Account created securely.')}catch(error){toast(error.message,'error')}});
+$('#sign-out').addEventListener('click',async()=>{try{await fetch('/api/auth/sign-out',{method:'POST'});}finally{localStorage.removeItem('og:access-token');serverIdentity=null;window.ogJudgeEnabled=false;displayProfile(null);toast('Signed out. Local drafts remain on this device.')}});
 $('#profile-form').addEventListener('submit',async(event)=>{event.preventDefault();try{const preferredLanguages=[...$('#profile-languages').selectedOptions].map(option=>option.value);const response=await fetch('/api/profile',{method:'PATCH',headers:{'Content-Type':'application/json',...authorizationHeaders()},body:JSON.stringify({displayName:$('#profile-name').value,targetRole:$('#profile-role').value,preferredLanguages,mentorInsightsConsent:$('#mentor-consent').checked})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Profile could not be saved.');displayProfile(data.profile);toast('Profile saved securely.')}catch(error){toast(error.message,'error')}});
+initialiseTurnstile();
 syncVerifiedIdentity();

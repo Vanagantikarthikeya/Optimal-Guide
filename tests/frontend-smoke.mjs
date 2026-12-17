@@ -45,6 +45,8 @@ assert.match(apiServer, /sanitizeCoachPayload/, 'coach payload is not sanitized'
 assert.match(apiServer, /requireAdmin/, 'admin API authorization is not enforced');
 assert.match(apiServer, /getPublicProblemContext/, 'server-side canonical problem lookup is missing');
 assert.match(apiServer, /api\/catalog/, 'database catalog route is missing');
+assert.match(apiServer, /api\/public-config/, 'public Turnstile configuration route is missing');
+assert.match(apiServer, /healthz/, 'health endpoint is missing');
 assert.match(apiServer, /api\/submissions/, 'isolated submission route is missing');
 assert.match(apiServer, /httpsRedirectLocation/, 'HTTPS redirect enforcement is missing');
 assert.match(apiServer, /corsHeaders/, 'strict CORS headers are missing');
@@ -58,6 +60,9 @@ assert.match(contentMigration, /content_provenance/, 'content provenance schema 
 assert.match(contentMigration, /coaching_hints/, 'staged coach hints schema is missing');
 for (const slug of ['two-sum', 'palindrome', 'anagram', 'islands', 'lru', 'binary', 'first-unique', 'digit-trail', 'bracket-score', 'window-maximum', 'tree-side-sum', 'climb-count', 'min-coins', 'course-order', 'meeting-fit', 'rotated-find']) assert.match(seed, new RegExp("'" + slug + "'"), 'missing database catalog content: ' + slug);
 assert.match(turnstile, /siteverify/, 'server-side Turnstile verification is missing');
+assert.match(html, /id="turnstile-widget"/, 'real Turnstile widget target is missing');
+assert.match(js, /initialiseTurnstile/, 'Turnstile widget is not initialised');
+assert.doesNotMatch(js, /setItem\('og:access-token'/, 'access tokens must not be persisted in browser storage');
 assert.match(html, /data-admin-only hidden/, 'admin UI is not hidden for guests');
 assert.match(legalCss, /\[hidden\]\{display:none!important\}/, 'hidden controls can be overridden by component styles');
 for (const id of ['privacy', 'disclosure']) assert.match(html, new RegExp('id="' + id + '"'), 'missing legal view: ' + id);
@@ -78,6 +83,7 @@ assert.match(js, /codeReview\?'code_review':'mentor'/, 'Coach UI does not select
 assert.ok(!html.includes('GEMINI_API_KEY'), 'Gemini key must not appear in browser markup');
 assert.match(js, /profile:'Your profile'/, 'profile title is not configured');
 assert.match(js, /clearUnverifiedCatalogueStates/, 'unverified catalogue states are not cleared');
+assert.doesNotMatch(html, /<strong>71<\/strong>|Practice consistency|Accuracy under pressure/, 'dashboard must not render invented learner analytics');
 for (const part of ['purpose-hero', 'learning-flow', 'stage-practice', 'stage-judge', 'stage-coach']) assert.ok(html.includes(part), 'missing visual learning-flow feature: ' + part);
 assert.match(homePurpose, /\.practice-dot/, 'practice visual token is missing');
 assert.match(homePurpose, /\.judge-dot/, 'evaluation visual token is missing');

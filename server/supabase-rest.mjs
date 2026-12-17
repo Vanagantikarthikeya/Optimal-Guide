@@ -1,4 +1,5 @@
 import { HttpError } from './security.mjs';
+import { readSessionToken } from './session.mjs';
 
 function config() {
   const url = process.env.SUPABASE_URL?.replace(/\/$/, '');
@@ -7,28 +8,10 @@ function config() {
   return { url, anonKey };
 }
 
-export function accessToken(req) {
-  const match = /^Bearer\s+(.+)$/i.exec(String(req.headers.authorization || ''));
-  if (!match) throw new HttpError(401, 'Sign in is required.');
-  return match[1];
-}
-
-export async function supabaseRest(req, path, { method = 'GET', body, prefer } = {}) {
-  const { url, anonKey } = config();
+async function request(url, { method = 'GET', headers = {}, body } = {}) {
   let response;
-  try {
-    response = await fetch(`${url}/rest/v1/${path}`, {
-      method,
-      headers: {
-        apikey: anonKey,
-        Authorization: `Bearer ${accessToken(req)}`,
-        Accept: 'application/json',
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-        ...(prefer ? { Prefer: prefer } : {})
-      },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) })
-    });
-  } catch { throw new HttpError(503, 'Data service is unavailable.'); }
+  try { response = await fetch(url, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }); }
+  catch { throw new HttpError(503, 'Data service is unavailable.'); }
   if (!response.ok) {
     if (response.status === 401) throw new HttpError(401, 'Sign in is required.');
     if (response.status === 403) throw new HttpError(403, 'You do not have permission for this record.');
@@ -38,8 +21,19 @@ export async function supabaseRest(req, path, { method = 'GET', body, prefer } =
   return response.json();
 }
 
-export async function catalogFromDatabase(req) {
-  const rows = await supabaseRest(req, 'problems?select=id,slug,title,summary,difficulty,estimated_minutes,topics!problems_primary_topic_id_fkey(name),problem_versions!inner(id,version,statement,constraints_json,time_limit_ms,memory_limit_mb,runner_version,public_examples(ordinal,input_text,output_text,explanation),language_templates(language,source))&published_at=not.is.null&retired_at=is.null&problem_versions.published_at=not.is.null&order=title.asc');
+export function accessToken(req) {
+  const token = readSessionToken(req);
+  if (!token) throw new HttpError(401, 'Sign in is required.');
+  return token;
+}
+
+export async function supabaseRest(req, path, { method = 'GET', body, prefer } = {}) {
+  const { url, anonKey } = config();
+  return request(`${url}/rest/v1/${path}`, { method, body, headers: { apikey: anonKey, Authorization: `Bearer ${accessToken(req)}`, Accept: 'application/json', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(prefer ? { Prefer: prefer } : {}) } });
+}
+
+const catalogQuery = 'problems?select=id,slug,title,summary,difficulty,estimated_minutes,topics!problems_primary_topic_id_fkey(name),problem_versions!inner(id,version,statement,constraints_json,time_limit_ms,memory_limit_mb,runner_version,public_examples(ordinal,input_text,output_text,explanation),language_templates(language,source))&published_at=not.is.null&retired_at=is.null&problem_versions.published_at=not.is.null&order=title.asc';
+function normalizeCatalog(rows) {
   return rows.map((problem) => ({
     id: problem.slug,
     title: problem.title,
@@ -54,6 +48,11 @@ export async function catalogFromDatabase(req) {
       examples: version.public_examples || [], templates: version.language_templates || []
     }))
   }));
+}
+export async function catalogFromDatabase(req) { return normalizeCatalog(await supabaseRest(req, catalogQuery)); }
+export async function publicCatalogFromDatabase() {
+  const { url, anonKey } = config();
+  return normalizeCatalog(await request(`${url}/rest/v1/${catalogQuery}`, { headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}`, Accept: 'application/json' } }));
 }
 
 export async function profileFromDatabase(req, userId) {

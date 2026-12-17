@@ -16,6 +16,14 @@ Before publishing, the administrator must verify:
 4. A negative control fails; this confirms the suite can reject an incorrect implementation.
 5. The isolated worker, not the web API, has the service credential needed to read hidden cases.
 
+After all validation records are present, the service-only importer must call
+`publish_validated_problem_version(version_uuid)`. The database rejects direct
+attempts to publish a problem or version. The gate requires reviewed provenance,
+an editorial, a public example, all four launch-language templates and completed
+isolated-worker checks for correct, incorrect, compile-error, runtime-error, and
+timeout controls. A local trusted-reference run is useful, but cannot satisfy
+this publication gate.
+
 ## Judge contract
 
 The website sends only a submission ID, source, selected approved runtime, and runner version to `JUDGE_SERVICE_URL`. A worker must run non-root with no network, read-only filesystem, strict CPU/memory/process/output/time limits, and automatic cleanup. It writes normalized results back with a service role. Do not configure `JUDGE_SERVICE_URL` until such a runner is deployed.

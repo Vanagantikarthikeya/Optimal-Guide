@@ -1,0 +1,795 @@
+{
+  "generatedAt": "2026-12-17T15:37:04.848Z",
+  "mode": "structural-prejudge",
+  "productionJudgeOperational": false,
+  "summary": {
+    "total": 17,
+    "published": 0,
+    "blocked": 17
+  },
+  "problems": [
+    {
+      "id": "exercism:two-fer",
+      "name": "Two-Fer",
+      "license": "MIT",
+      "canonicalPublicCaseCount": 3,
+      "sourceFilesPresent": true,
+      "publicationStatus": "BLOCKED",
+      "languages": [
+        {
+          "language": "Python 3.12",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "JavaScript (Node 20)",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "Java 21",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "C++ 23",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        }
+      ]
+    },
+    {
+      "id": "exercism:high-scores",
+      "name": "High Scores",
+      "license": "MIT",
+      "canonicalPublicCaseCount": 12,
+      "sourceFilesPresent": true,
+      "publicationStatus": "BLOCKED",
+      "languages": [
+        {
+          "language": "Python 3.12",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "JavaScript (Node 20)",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "Java 21",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "C++ 23",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        }
+      ]
+    },
+    {
+      "id": "exercism:reverse-string",
+      "name": "Reverse String",
+      "license": "MIT",
+      "canonicalPublicCaseCount": 9,
+      "sourceFilesPresent": true,
+      "publicationStatus": "BLOCKED",
+      "languages": [
+        {
+          "language": "Python 3.12",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "JavaScript (Node 20)",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "Java 21",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "C++ 23",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        }
+      ]
+    },
+    {
+      "id": "exercism:word-count",
+      "name": "Word Count",
+      "license": "MIT",
+      "canonicalPublicCaseCount": 15,
+      "sourceFilesPresent": true,
+      "publicationStatus": "BLOCKED",
+      "languages": [
+        {
+          "language": "Python 3.12",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "JavaScript (Node 20)",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "Java 21",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "C++ 23",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        }
+      ]
+    },
+    {
+      "id": "exercism:isogram",
+      "name": "Isogram",
+      "license": "MIT",
+      "canonicalPublicCaseCount": 14,
+      "sourceFilesPresent": true,
+      "publicationStatus": "BLOCKED",
+      "languages": [
+        {
+          "language": "Python 3.12",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "JavaScript (Node 20)",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "Java 21",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "C++ 23",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        }
+      ]
+    },
+    {
+      "id": "exercism:anagram",
+      "name": "Anagram",
+      "license": "MIT",
+      "canonicalPublicCaseCount": 22,
+      "sourceFilesPresent": true,
+      "publicationStatus": "BLOCKED",
+      "languages": [
+        {
+          "language": "Python 3.12",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "JavaScript (Node 20)",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "Java 21",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "C++ 23",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        }
+      ]
+    },
+    {
+      "id": "exercism:hamming",
+      "name": "Hamming",
+      "license": "MIT",
+      "canonicalPublicCaseCount": 15,
+      "sourceFilesPresent": true,
+      "publicationStatus": "BLOCKED",
+      "languages": [
+        {
+          "language": "Python 3.12",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "JavaScript (Node 20)",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "Java 21",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "C++ 23",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        }
+      ]
+    },
+    {
+      "id": "exercism:binary-search",
+      "name": "Binary Search",
+      "license": "MIT",
+      "canonicalPublicCaseCount": 11,
+      "sourceFilesPresent": true,
+      "publicationStatus": "BLOCKED",
+      "languages": [
+        {
+          "language": "Python 3.12",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "JavaScript (Node 20)",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "Java 21",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "C++ 23",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        }
+      ]
+    },
+    {
+      "id": "exercism:matching-brackets",
+      "name": "Matching Brackets",
+      "license": "MIT",
+      "canonicalPublicCaseCount": 20,
+      "sourceFilesPresent": true,
+      "publicationStatus": "BLOCKED",
+      "languages": [
+        {
+          "language": "Python 3.12",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "JavaScript (Node 20)",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "Java 21",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "C++ 23",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        }
+      ]
+    },
+    {
+      "id": "exercism:circular-buffer",
+      "name": "Circular Buffer",
+      "license": "MIT",
+      "canonicalPublicCaseCount": 14,
+      "sourceFilesPresent": true,
+      "publicationStatus": "BLOCKED",
+      "languages": [
+        {
+          "language": "Python 3.12",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "JavaScript (Node 20)",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "Java 21",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "C++ 23",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        }
+      ]
+    },
+    {
+      "id": "exercism:linked-list",
+      "name": "Linked List",
+      "license": "MIT",
+      "canonicalPublicCaseCount": 19,
+      "sourceFilesPresent": true,
+      "publicationStatus": "BLOCKED",
+      "languages": [
+        {
+          "language": "Python 3.12",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "JavaScript (Node 20)",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "Java 21",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "C++ 23",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        }
+      ]
+    },
+    {
+      "id": "exercism:binary-search-tree",
+      "name": "Binary Search Tree",
+      "license": "MIT",
+      "canonicalPublicCaseCount": 10,
+      "sourceFilesPresent": true,
+      "publicationStatus": "BLOCKED",
+      "languages": [
+        {
+          "language": "Python 3.12",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "JavaScript (Node 20)",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "Java 21",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "C++ 23",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        }
+      ]
+    },
+    {
+      "id": "exercism:spiral-matrix",
+      "name": "Spiral Matrix",
+      "license": "MIT",
+      "canonicalPublicCaseCount": 6,
+      "sourceFilesPresent": true,
+      "publicationStatus": "BLOCKED",
+      "languages": [
+        {
+          "language": "Python 3.12",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "JavaScript (Node 20)",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "Java 21",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "C++ 23",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        }
+      ]
+    },
+    {
+      "id": "exercism:connect",
+      "name": "Connect",
+      "license": "MIT",
+      "canonicalPublicCaseCount": 12,
+      "sourceFilesPresent": true,
+      "publicationStatus": "BLOCKED",
+      "languages": [
+        {
+          "language": "Python 3.12",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "JavaScript (Node 20)",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "Java 21",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "C++ 23",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        }
+      ]
+    },
+    {
+      "id": "exercism:flower-field",
+      "name": "Flower Field",
+      "license": "MIT",
+      "canonicalPublicCaseCount": 13,
+      "sourceFilesPresent": true,
+      "publicationStatus": "BLOCKED",
+      "languages": [
+        {
+          "language": "Python 3.12",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "JavaScript (Node 20)",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "Java 21",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "C++ 23",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        }
+      ]
+    },
+    {
+      "id": "exercism:knapsack",
+      "name": "Knapsack",
+      "license": "MIT",
+      "canonicalPublicCaseCount": 8,
+      "sourceFilesPresent": true,
+      "publicationStatus": "BLOCKED",
+      "languages": [
+        {
+          "language": "Python 3.12",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "JavaScript (Node 20)",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "Java 21",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "C++ 23",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        }
+      ]
+    },
+    {
+      "id": "exercism:alphametics",
+      "name": "Alphametics",
+      "license": "MIT",
+      "canonicalPublicCaseCount": 10,
+      "sourceFilesPresent": true,
+      "publicationStatus": "BLOCKED",
+      "languages": [
+        {
+          "language": "Python 3.12",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "JavaScript (Node 20)",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "Java 21",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        },
+        {
+          "language": "C++ 23",
+          "passed": 0,
+          "failed": 0,
+          "errors": [
+            "BLOCKED: requires an OG stdin/stdout wrapper and independently generated private suite before trusted execution."
+          ],
+          "status": "BLOCKED"
+        }
+      ]
+    }
+  ],
+  "note": "This report intentionally does not claim reference/test execution. Run only trusted, wrapped references in an isolated worker before changing status."
+}

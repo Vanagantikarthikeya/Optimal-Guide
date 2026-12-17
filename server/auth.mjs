@@ -24,5 +24,5 @@ export async function passwordAuth({ action, email, password }) {
   } catch { throw new HttpError(503, 'Authentication service is unavailable.'); }
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new HttpError(401, 'Sign-in was not accepted. Check your details and try again.');
-  return { accessToken: result.access_token || null, refreshToken: result.refresh_token || null, requiresEmailConfirmation: !result.access_token };
+  return { accessToken: result.access_token || null, expiresIn: result.expires_in || null, requiresEmailConfirmation: !result.access_token };
 }
