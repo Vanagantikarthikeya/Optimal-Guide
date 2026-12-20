@@ -23,6 +23,9 @@ for (const asset of ['styles.css', 'refined.css', 'account.css', 'solar-system.c
 for (const id of ['problem-search', 'language-select', 'code-editor', 'syntax-layer', 'run-code', 'submit-code', 'coach-form', 'auth-form', 'profile-form']) assert.match(html, new RegExp('id="' + id + '"'), 'missing ' + id + ' control');
 assert.match(html, /data-view="profile"/, 'profile navigation is not wired');
 assert.match(html, /mobile-profile/, 'mobile Profile navigation is missing');
+for (const id of ['sidebar-sync-status', 'sidebar-avatar', 'sidebar-learner-name', 'sidebar-profile-status']) assert.match(html, new RegExp('id="' + id + '"'), 'missing signed-in sidebar state: ' + id);
+assert.match(js, /function resetTurnstile/, 'Turnstile must reset after an account attempt');
+assert.match(js, /Choose one account action below/, 'Turnstile guidance must explain the next action');
 assert.match(html, /judge offline/, 'judge state is not transparent');
 assert.match(html, /Evaluation setup/, 'first-session judge setup hint is missing');
 for (const filter of ['Hard', 'Hashing', 'Stacks &amp; Queues', 'Trees', 'Dynamic Programming', 'Greedy', 'Linked List', 'Searching']) assert.match(html, new RegExp('data-filter="' + filter + '"'), 'missing catalog filter: ' + filter);

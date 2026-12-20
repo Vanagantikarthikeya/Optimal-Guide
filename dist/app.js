@@ -225,19 +225,28 @@ $('#mentor-consent').checked=mentorEnabled();
 $('#mentor-consent').addEventListener('change',(event)=>{try{localStorage.setItem('og:mentor-consent',String(event.target.checked))}catch{}toast(event.target.checked?'Personal mentor insights are enabled for this browser.':'Personal mentor insights are paused.');});
 document.addEventListener('click',(event)=>{const problemButton=event.target.closest('[data-open-problem]');if(problemButton){setTimeout(()=>{mentorState.problemStartedAt=Date.now();mentorState.topicVisits[current.topic]=(mentorState.topicVisits[current.topic]||0)+1},0)}const stage=event.target.closest('.stage');if(stage){mentorState.hintStages[stage.dataset.stage]=(mentorState.hintStages[stage.dataset.stage]||0)+1}});
 function authorizationHeaders(){return {}}
+let turnstileWidgetId=null;
+function resetTurnstile(message='For your security, complete a fresh verification before your next account action.'){
+  const help=$('#captcha-help'),token=$('#captcha-token');
+  if(!help||!token)return;
+  token.value='';
+  if(window.turnstile&&turnstileWidgetId!==null)window.turnstile.reset(turnstileWidgetId);
+  help.textContent=message;
+}
 async function initialiseTurnstile(){
   const help=$('#captcha-help'),token=$('#captcha-token'),host=$('#turnstile-widget');
   try{
     const response=await fetch('/api/public-config');const config=await response.json();if(!response.ok||!config.turnstileSiteKey)throw new Error('Bot protection is not configured.');
     if(!window.turnstile){await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;script.onload=resolve;script.onerror=()=>reject(new Error('Secure verification could not load.'));document.head.append(script)})}
-    window.turnstile.render(host,{sitekey:config.turnstileSiteKey,callback:value=>{token.value=value;help.textContent='Verification complete.'},'expired-callback':()=>{token.value='';help.textContent='Verification expired. Please complete it again.'},'error-callback':()=>{token.value='';help.textContent='Verification could not complete. Please retry.'}});
+    turnstileWidgetId=window.turnstile.render(host,{sitekey:config.turnstileSiteKey,callback:value=>{token.value=value;help.textContent='Verification complete. Choose one account action below.'},'expired-callback':()=>{token.value='';help.textContent='Verification expired. Please complete it again.'},'error-callback':()=>{token.value='';help.textContent='Verification could not complete. Please retry.'}});
     help.textContent='Complete the secure verification to continue.';
   }catch(error){help.textContent=error.message;}
 }
 function displayProfile(profile){
   const signedIn=Boolean(serverIdentity);$('#auth-form').hidden=signedIn;$('#profile-form').hidden=!signedIn;$('#sign-out').hidden=!signedIn;
-  if(!signedIn)return;
-  const name=profile?.display_name||'Learner';$('#profile-heading').textContent='Welcome, '+name;
+  const sidebarName=$('#sidebar-learner-name'),sidebarAvatar=$('#sidebar-avatar'),sidebarSync=$('#sidebar-sync-status'),sidebarProfile=$('#sidebar-profile-status');
+  if(!signedIn){sidebarName.textContent='Guest learner';sidebarAvatar.textContent='?';sidebarSync.textContent='Sign in to save progress';sidebarProfile.textContent='Profile & preferences';return}
+  const name=profile?.display_name||'Learner';sidebarName.textContent=name;sidebarAvatar.textContent=name.slice(0,1).toUpperCase();sidebarSync.textContent='Your account is connected';sidebarProfile.textContent='Profile & preferences';$('#profile-heading').textContent='Welcome, '+name;
   $('#profile-summary').textContent='Your account is connected. Only verified learning activity will sync to your profile.';
   $('#profile-name').value=profile?.display_name||'';$('#profile-role').value=profile?.target_role||'';
   [...$('#profile-languages').options].forEach(option=>option.selected=(profile?.preferred_languages||[]).includes(option.value));
@@ -259,10 +268,10 @@ async function syncVerifiedIdentity(){try{
   const response=await fetch('/api/me',{headers:authorizationHeaders()});if(!response.ok){localStorage.removeItem('og:access-token');displayProfile(null);return}
   const data=await response.json();serverIdentity=data.user;window.ogJudgeEnabled=Boolean(data.judge?.enabled);$$('[data-admin-only]').forEach(node=>node.hidden=!serverIdentity.isAdmin);displayProfile(data.profile);await loadDatabaseCatalog();
 }catch(error){displayProfile(null);}}
-$('#auth-form').addEventListener('submit',async(event)=>{event.preventDefault();const button=$('#auth-form button[type="submit"]');button.disabled=true;try{
-  if(!$('#captcha-token').value)throw new Error('Complete bot verification before signing in.');const response=await fetch('/api/auth/sign-in',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('#auth-email').value,password:$('#auth-password').value,captchaToken:$('#captcha-token').value})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Sign-in failed.');if(data.requiresEmailConfirmation)throw new Error('Check your email to confirm your account before signing in.');toast('Signed in securely.');await syncVerifiedIdentity();
-}catch(error){toast(error.message,'error')}finally{button.disabled=false}});
-$('#sign-up').addEventListener('click',async()=>{const email=$('#auth-email').value,password=$('#auth-password').value,captchaToken=$('#captcha-token').value;try{if(!captchaToken)throw new Error('Complete bot verification before creating an account.');const response=await fetch('/api/auth/sign-up',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,captchaToken})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Account creation failed.');if(!data.requiresEmailConfirmation)await syncVerifiedIdentity();toast(data.requiresEmailConfirmation?'Check your email to confirm your account.':'Account created securely.')}catch(error){toast(error.message,'error')}});
+$('#auth-form').addEventListener('submit',async(event)=>{event.preventDefault();const button=$('#auth-form button[type="submit"]');let usedVerification=false;button.disabled=true;try{
+  if(!$('#captcha-token').value)throw new Error('Complete bot verification before signing in.');usedVerification=true;const response=await fetch('/api/auth/sign-in',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('#auth-email').value,password:$('#auth-password').value,captchaToken:$('#captcha-token').value})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Sign-in failed.');if(data.requiresEmailConfirmation)throw new Error('Check your email to confirm your account before signing in.');toast('Signed in securely.');await syncVerifiedIdentity();
+}catch(error){toast(error.message,'error')}finally{button.disabled=false;if(usedVerification)resetTurnstile()}});
+$('#sign-up').addEventListener('click',async()=>{const button=$('#sign-up');const email=$('#auth-email').value,password=$('#auth-password').value,captchaToken=$('#captcha-token').value;let usedVerification=false;button.disabled=true;try{if(!captchaToken)throw new Error('Complete bot verification before creating an account.');usedVerification=true;const response=await fetch('/api/auth/sign-up',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,captchaToken})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Account creation failed.');if(!data.requiresEmailConfirmation)await syncVerifiedIdentity();toast(data.requiresEmailConfirmation?'Check your email to confirm your account, then sign in.':'Account created securely.')}catch(error){toast(error.message,'error')}finally{button.disabled=false;if(usedVerification)resetTurnstile()}});
 $('#sign-out').addEventListener('click',async()=>{try{await fetch('/api/auth/sign-out',{method:'POST'});}finally{localStorage.removeItem('og:access-token');serverIdentity=null;window.ogJudgeEnabled=false;displayProfile(null);toast('Signed out. Local drafts remain on this device.')}});
 $('#profile-form').addEventListener('submit',async(event)=>{event.preventDefault();try{const preferredLanguages=[...$('#profile-languages').selectedOptions].map(option=>option.value);const response=await fetch('/api/profile',{method:'PATCH',headers:{'Content-Type':'application/json',...authorizationHeaders()},body:JSON.stringify({displayName:$('#profile-name').value,targetRole:$('#profile-role').value,preferredLanguages,mentorInsightsConsent:$('#mentor-consent').checked})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Profile could not be saved.');displayProfile(data.profile);toast('Profile saved securely.')}catch(error){toast(error.message,'error')}});
 initialiseTurnstile();
