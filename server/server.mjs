@@ -78,5 +78,7 @@ export function createOgServer() { return createServer(async (req, res) => {
 }); }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve('server/server.mjs')) {
-  createOgServer().listen(process.env.PORT || 4174, '127.0.0.1', () => console.log('OG server running.'));
+  // Cloud hosts (including Railway) must receive connections on all interfaces.
+  // HOST remains configurable for an intentionally local-only environment.
+  createOgServer().listen(process.env.PORT || 4174, process.env.HOST || '0.0.0.0', () => console.log('OG server running.'));
 }

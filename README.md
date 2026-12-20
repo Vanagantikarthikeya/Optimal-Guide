@@ -24,15 +24,17 @@ unavailable until their corresponding server configuration is supplied.
 
 OG deliberately does **not** execute untrusted code in the browser or expose tests. A production deployment connects its UI to:
 
-1. NestJS API + PostgreSQL/Prisma for identity, catalogues, submissions and analytics.
-2. Redis queue + isolated Judge0/Piston/Firecracker worker service for Python, JavaScript, Java and C++ evaluation.
-3. OpenAI-backed `CoachProvider` for structured, policy-controlled hints.
-4. Supabase Auth/Storage and managed observability/security services.
+1. This Node HTTP API plus Supabase Auth/Postgres for identity, catalogue metadata, submissions and learner profiles.
+2. An isolated runner service for Python, JavaScript, Java and C++ evaluation. This is intentionally not enabled in the current prototype.
+3. Gemini-backed coaching for structured, policy-controlled hints, enabled only when a fresh server-side Gemini key is configured.
+4. Managed logging, error tracking, backups, and an HTTPS-capable host.
 
 ## Security controls
 
 The local API uses an HttpOnly, `SameSite=Strict` session cookie after a successful Supabase sign-in. Protected routes enforce the authenticated user server-side, apply a bounded per-IP rate limit, permit only configured same-origin requests, and validate/sanitize coach and submission payloads before they reach Gemini or a future judge queue. The narrowly scoped sign-in/sign-up routes are the only unauthenticated exception; they are same-origin, rate-limited, and server-verified with Turnstile. Browser JavaScript does not persist access tokens.
 
-Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `OG_ALLOWED_ORIGINS`, `GEMINI_API_KEY`, `TURNSTILE_SITE_KEY`, and `TURNSTILE_SECRET_KEY` only in the server environment. Never put the service-role key, Gemini key, or Turnstile secret in `dist/` or browser code. Apply the migrations in order, then seed the reviewed public content. The database is the authoritative catalog once configured. [The publication guard](supabase/migrations/20261217092000_publish_validation_guard.sql) prevents a problem from becoming public without complete isolated validation; it does not itself run a judge.
+Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `OG_ALLOWED_ORIGINS`, `GEMINI_API_KEY`, `TURNSTILE_SITE_KEY`, and `TURNSTILE_SECRET_KEY` only in the server environment. Never put a service-role key, Gemini key, or Turnstile secret in `dist/` or browser code. Apply the migrations in order, then seed the reviewed public content. The database is the authoritative catalog once configured. [The publication guard](supabase/migrations/20261217092000_publish_validation_guard.sql) prevents a problem from becoming public without complete isolated validation; it does not itself run a judge.
 
 Run `npm test`, `npm run audit`, and `npm run content:validate` before handoff. Read [content operations](docs/content-operations.md) before loading hidden test suites: they must stay server-only and out of Git. See [production architecture](docs/production-architecture.md) for contracts and safe runner requirements.
+
+For a public prototype deployment, follow [the Railway deployment checklist](docs/railway-deployment.md). It deliberately keeps verified code submissions disabled until an isolated runner exists.

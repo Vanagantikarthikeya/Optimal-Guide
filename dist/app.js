@@ -22,7 +22,7 @@ const todayLabel=$('#today-label');if(todayLabel)todayLabel.textContent=new Intl
 function esc(v){return v.replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]))}
 function updateBackControls(){const available=viewHistory.length>0;$('#view-back').hidden=!available;$('#workspace-back').hidden=!available}
 function closeMobileMenu(){const menu=$('#mobile-menu'),toggle=$('#mobile-menu-toggle');menu.hidden=true;toggle.setAttribute('aria-expanded','false')}
-function switchView(id,{record=true}={}){if(id==='admin'&&!serverIdentity?.isAdmin){toast('Administrator access is required.','error');return}if(id===activeView)return;if(record)viewHistory.push(activeView);activeView=id;$$('.view').forEach(v=>v.classList.toggle('active',v.id===id));$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===id));const title={dashboard:'Your learning cockpit',practice:'Practice library',workspace:'Problem workspace',insights:'Learning intelligence',coach:'Your AI coach',admin:'Content studio',profile:'Your profile',privacy:'Privacy policy',disclosure:'Data disclosure'};const pageTitle=title[id]||'Optimal Guide';$('#page-title').textContent=pageTitle;document.title=pageTitle+' | OG — Optimal Guide';closeMobileMenu();updateBackControls();window.scrollTo(0,0)}
+function switchView(id,{record=true}={}){if(id==='admin'&&!serverIdentity?.isAdmin){toast('Administrator access is required.','error');return}if(id===activeView)return;if(record)viewHistory.push(activeView);activeView=id;$$('.view').forEach(v=>v.classList.toggle('active',v.id===id));$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===id));const title={dashboard:'Learn by solving',practice:'Practice library',workspace:'Problem workspace',insights:'Your progress',coach:'Guided practice',admin:'Content studio',profile:'Your profile',privacy:'Privacy policy',disclosure:'Data disclosure'};const pageTitle=title[id]||'Optimal Guide';$('#page-title').textContent=pageTitle;document.title=pageTitle+' | OG — Optimal Guide';closeMobileMenu();updateBackControls();window.scrollTo(0,0)}
 function goBackView(){const previous=viewHistory.pop();if(previous)switchView(previous,{record:false});else switchView('dashboard',{record:false})}
 function renderHeat(){$('#heatmap').innerHTML=Array.from({length:28},()=>'<i></i>').join('')}
 function diff(d){return `<span class="difficulty ${d.toLowerCase()}">${d}</span>`}
@@ -35,20 +35,48 @@ renderHeat();renderRecommended();
 
 /* Local editor assistance deliberately reports syntax only; the judge owns correctness. */
 function plainEscape(value){return value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
-function syntaxMarkup(source){
-  let safe=plainEscape(source);
-  safe=safe.replace(/(#[^\n]*|\/\/[^\n]*)/g,'<span class="tok-comment">$1</span>');
-  safe=safe.replace(/(&quot;[^&]*?&quot;|'[^']*?')/g,'<span class="tok-string">$1</span>');
-  safe=safe.replace(/\b(def|function|class|return|if|else|for|while|in|new|public|private|static|void|int|boolean|true|false|import|from|using|namespace)\b/g,'<span class="tok-key">$1</span>');
-  safe=safe.replace(/\b(\d+)\b/g,'<span class="tok-num">$1</span>');
-  safe=safe.replace(/\b([A-Za-z_]\w*)(?=\s*\()/g,'<span class="tok-fn">$1</span>');
-  return safe;
+function syntaxMarkup(source,errorPositions=new Set()){
+  /* Tokenise source once.  Earlier regex passes could re-process the HTML
+     emitted by a prior pass (for example the `class` in a comment span). */
+  const keywords=new Set(['def','function','class','return','if','else','for','while','in','new','public','private','static','void','int','boolean','true','false','import','from','using','namespace']);
+  let offset=0;
+  return source.split('\n').map((line)=>{
+    let output='',index=0;
+    while(index<line.length){
+      const rest=line.slice(index),character=line[index];
+      if(errorPositions.has(offset+index)) {output+='<span class="tok-error">'+plainEscape(character)+'</span>';index++;continue}
+      if(character==='#'||rest.startsWith('//')){output+='<span class="tok-comment">'+plainEscape(rest)+'</span>';break}
+      if(character==='"'||character==="'"){
+        const quote=character;let end=index+1;
+        while(end<line.length){if(line[end]===quote&&line[end-1]!=='\\') {end++;break}end++}
+        output+='<span class="tok-string">'+plainEscape(line.slice(index,end))+'</span>';index=end;continue;
+      }
+      const word=rest.match(/^[A-Za-z_]\w*/);
+      if(word){const value=word[0],after=line.slice(index+value.length);const token=keywords.has(value)?'tok-key':(/^\s*\(/.test(after)?'tok-fn':'');output+=token?'<span class="'+token+'">'+value+'</span>':plainEscape(value);index+=value.length;continue}
+      const number=rest.match(/^\d+(?:\.\d+)?/);
+      if(number){output+='<span class="tok-num">'+number[0]+'</span>';index+=number[0].length;continue}
+      output+=plainEscape(character);index++;
+    }
+    offset+=line.length+1;return output;
+  }).join('\n');
 }
-function bracketsBalanced(source){const stack=[];const pairs={')':'(',']':'[','}':'{'};for(const char of source){if('([{'.includes(char))stack.push(char);if(')]}'.includes(char)&&stack.pop()!==pairs[char])return false}return stack.length===0}
+function bracketErrorPositions(source){
+  const stack=[],errors=new Set(),pairs={')':'(',']':'[','}':'{'};
+  for(let index=0;index<source.length;index++){
+    const character=source[index];
+    if(character==='"'||character==="'") {const quote=character;index++;while(index<source.length&&(source[index]!==quote||source[index-1]==='\\')) index++;continue}
+    if(character==='#'){while(index<source.length&&source[index]!=='\n') index++;continue}
+    if(character==='/'&&source[index+1]==='/'){while(index<source.length&&source[index]!=='\n') index++;continue}
+    if('([{'.includes(character)){stack.push({character,index});continue}
+    if(')]}'.includes(character)){const open=stack.pop();if(!open||open.character!==pairs[character]){errors.add(index);if(open)errors.add(open.index)}}
+  }
+  stack.forEach((open)=>errors.add(open.index));return errors;
+}
+function bracketsBalanced(source){return bracketErrorPositions(source).size===0}
 function updateSyntax(){
   const editor=$('#code-editor'), layer=$('#syntax-layer code'), state=$('#syntax-state');
-  const valid=bracketsBalanced(editor.value);
-  layer.innerHTML=syntaxMarkup(editor.value)+(editor.value.endsWith('\n')?'':'\n');
+  const errors=bracketErrorPositions(editor.value),valid=errors.size===0;
+  layer.innerHTML=syntaxMarkup(editor.value,errors)+(editor.value.endsWith('\n')?'':'\n');
   state.textContent=valid?'● Syntax structure looks balanced':'● Check unmatched brackets';
   state.className=valid?'syntax-ok':'syntax-error';
 }
@@ -135,6 +163,7 @@ function openProblem(id){
   $('#console-state').textContent='Editing locally';
   $('#console-output').textContent='Guest drafts are stored only in this browser. Sign in to sync them and connect the isolated judge for verified results.';
   renderHistory();updateSyntax();switchView('workspace');
+  $$('.nav-item').forEach((button)=>button.classList.toggle('active',button.dataset.openProblem===id));
 }
 $('#code-editor').addEventListener('input',saveDraft);
 $('#language-select').addEventListener('change',()=>{$('#code-editor').value=loadDraft()||template();updateSyntax()});

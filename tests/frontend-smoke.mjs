@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { strict as assert } from 'node:assert';
 
 const root = resolve(process.cwd(), 'dist');
-const files = ['index.html', '404.html', 'app.js', 'styles.css', 'refined.css', 'account.css', 'solar-system.css', 'practice-library.css', 'qa-improvements.css', 'mentor.css', 'logo.css', 'home-purpose.css', 'legal.css', 'website-polish.css', 'favicon.svg', 'assets/og-optimal-guide-logo.jpg'];
+const files = ['index.html', '404.html', 'app.js', 'styles.css', 'refined.css', 'account.css', 'solar-system.css', 'practice-library.css', 'qa-improvements.css', 'mentor.css', 'logo.css', 'home-purpose.css', 'legal.css', 'website-polish.css', 'warm-workshop.css', 'favicon.svg', 'assets/og-optimal-guide-logo.jpg'];
 for (const file of files) await access(resolve(root, file), constants.R_OK);
 
 const html = await readFile(resolve(root, 'index.html'), 'utf8');
@@ -19,7 +19,7 @@ const turnstile = await readFile(resolve(process.cwd(), 'server', 'turnstile.mjs
 const legalCss = await readFile(resolve(root, 'legal.css'), 'utf8');
 const expectedViews = ['dashboard', 'practice', 'workspace', 'insights', 'coach', 'admin', 'profile'];
 for (const id of expectedViews) assert.match(html, new RegExp('id="' + id + '"'), 'missing ' + id + ' view');
-for (const asset of ['styles.css', 'refined.css', 'account.css', 'solar-system.css', 'practice-library.css', 'qa-improvements.css', 'mentor.css', 'logo.css', 'home-purpose.css', 'legal.css', 'website-polish.css', 'favicon.svg', 'assets/og-optimal-guide-logo.jpg', 'app.js']) assert.ok(html.includes(asset), 'missing ' + asset + ' asset');
+for (const asset of ['styles.css', 'refined.css', 'account.css', 'solar-system.css', 'practice-library.css', 'qa-improvements.css', 'mentor.css', 'logo.css', 'home-purpose.css', 'legal.css', 'website-polish.css', 'warm-workshop.css', 'favicon.svg', 'assets/og-optimal-guide-logo.jpg', 'app.js']) assert.ok(html.includes(asset), 'missing ' + asset + ' asset');
 for (const id of ['problem-search', 'language-select', 'code-editor', 'syntax-layer', 'run-code', 'submit-code', 'coach-form', 'auth-form', 'profile-form']) assert.match(html, new RegExp('id="' + id + '"'), 'missing ' + id + ' control');
 assert.match(html, /data-view="profile"/, 'profile navigation is not wired');
 assert.match(html, /mobile-profile/, 'mobile Profile navigation is missing');
