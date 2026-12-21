@@ -26,6 +26,8 @@ assert.match(html, /data-view="profile"/, 'profile navigation is not wired');
 assert.match(js, /function mountHowItWorks/, 'the learner guide is not mounted');
 assert.match(js, /'how-it-works':'How to use OG'/, 'the learner guide title is not configured');
 assert.match(js, /dataset\.view='how-it-works'/, 'the learner guide navigation is not wired');
+for (const step of ['Pick a focused challenge', 'Read before you code', 'Work in the workspace', 'Ask for a nudge', 'Know what was checked', 'Let real work shape progress']) assert.match(js, new RegExp(step), 'the learner journey is incomplete: ' + step);
+assert.match(js, /A correctness verdict appears only when a secure isolated judge is connected/, 'guide must not overstate local evaluation');
 assert.match(html, /mobile-profile/, 'mobile Profile navigation is missing');
 for (const id of ['sidebar-sync-status', 'sidebar-avatar', 'sidebar-learner-name', 'sidebar-profile-status']) assert.match(html, new RegExp('id="' + id + '"'), 'missing signed-in sidebar state: ' + id);
 assert.match(js, /function resetTurnstile/, 'Turnstile must reset after an account attempt');
