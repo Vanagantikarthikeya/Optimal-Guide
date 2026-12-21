@@ -22,7 +22,20 @@ const todayLabel=$('#today-label');if(todayLabel)todayLabel.textContent=new Intl
 function esc(v){return v.replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]))}
 function updateBackControls(){const available=viewHistory.length>0;$('#view-back').hidden=!available;$('#workspace-back').hidden=!available}
 function closeMobileMenu(){const menu=$('#mobile-menu'),toggle=$('#mobile-menu-toggle');menu.hidden=true;toggle.setAttribute('aria-expanded','false')}
-function switchView(id,{record=true}={}){if(id==='admin'&&!serverIdentity?.isAdmin){toast('Administrator access is required.','error');return}if(id===activeView)return;if(record)viewHistory.push(activeView);activeView=id;$$('.view').forEach(v=>v.classList.toggle('active',v.id===id));$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===id));const title={dashboard:'Learn by solving',practice:'Practice library',workspace:'Problem workspace',insights:'Your progress',coach:'Guided practice',admin:'Content studio',profile:'Your profile',privacy:'Privacy policy',disclosure:'Data disclosure'};const pageTitle=title[id]||'Optimal Guide';$('#page-title').textContent=pageTitle;document.title=pageTitle+' | OG — Optimal Guide';closeMobileMenu();updateBackControls();window.scrollTo(0,0)}
+function mountHowItWorks(){
+  if($('#how-it-works'))return;
+  const view=document.createElement('section');
+  view.id='how-it-works';view.className='view legal-view';
+  view.innerHTML=`<div class="section-intro"><div><p class="eyebrow">GETTING STARTED</p><h2>How to use OG.</h2><p>OG is a place to build coding judgment by working through real problems at your own pace.</p></div></div><section class="panel"><p class="eyebrow">START HERE</p><h3>Start with one problem</h3><p class="muted">Open the Practice library, choose a topic and difficulty, then use the workspace to read, think, and write your own solution.</p><button class="primary" data-view="practice">Explore practice library</button></section><p class="legal-lead">You can browse and keep a draft without an account. Sign in when you want OG to save eligible learning activity to your profile.</p>`;
+  const insights=$('#insights');insights.parentNode.insertBefore(view,insights);
+  const sideLink=document.createElement('button');sideLink.className='nav-item';sideLink.dataset.view='how-it-works';sideLink.innerHTML='<span>?</span> How to use OG';
+  const coachLink=$('.nav-item[data-view="coach"]');coachLink.insertAdjacentElement('afterend',sideLink);
+  const mobileLink=document.createElement('button');mobileLink.dataset.view='how-it-works';mobileLink.textContent='How to use OG';
+  const profileLink=$('#mobile-menu [data-view="profile"]');profileLink.insertAdjacentElement('beforebegin',mobileLink);
+  const homeLink=$('#dashboard .panel-head .text-btn');if(homeLink&&homeLink.textContent.trim()==='How it works')homeLink.dataset.view='how-it-works';
+}
+mountHowItWorks();
+function switchView(id,{record=true}={}){if(id==='admin'&&!serverIdentity?.isAdmin){toast('Administrator access is required.','error');return}if(id===activeView)return;if(record)viewHistory.push(activeView);activeView=id;$$('.view').forEach(v=>v.classList.toggle('active',v.id===id));$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===id));const title={dashboard:'Learn by solving',practice:'Practice library',workspace:'Problem workspace','how-it-works':'How to use OG',insights:'Your progress',coach:'Guided practice',admin:'Content studio',profile:'Your profile',privacy:'Privacy policy',disclosure:'Data disclosure'};const pageTitle=title[id]||'Optimal Guide';$('#page-title').textContent=pageTitle;document.title=pageTitle+' | OG — Optimal Guide';closeMobileMenu();updateBackControls();window.scrollTo(0,0)}
 function goBackView(){const previous=viewHistory.pop();if(previous)switchView(previous,{record:false});else switchView('dashboard',{record:false})}
 function renderHeat(){$('#heatmap').innerHTML=Array.from({length:28},()=>'<i></i>').join('')}
 function diff(d){return `<span class="difficulty ${d.toLowerCase()}">${d}</span>`}

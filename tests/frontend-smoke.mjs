@@ -23,6 +23,9 @@ for (const id of expectedViews) assert.match(html, new RegExp('id="' + id + '"')
 for (const asset of ['styles.css', 'refined.css', 'account.css', 'solar-system.css', 'practice-library.css', 'qa-improvements.css', 'mentor.css', 'logo.css', 'home-purpose.css', 'legal.css', 'website-polish.css', 'warm-workshop.css', 'favicon.svg', 'assets/og-optimal-guide-logo.jpg', 'app.js']) assert.ok(html.includes(asset), 'missing ' + asset + ' asset');
 for (const id of ['problem-search', 'language-select', 'code-editor', 'syntax-layer', 'run-code', 'submit-code', 'coach-form', 'auth-form', 'profile-form']) assert.match(html, new RegExp('id="' + id + '"'), 'missing ' + id + ' control');
 assert.match(html, /data-view="profile"/, 'profile navigation is not wired');
+assert.match(js, /function mountHowItWorks/, 'the learner guide is not mounted');
+assert.match(js, /'how-it-works':'How to use OG'/, 'the learner guide title is not configured');
+assert.match(js, /dataset\.view='how-it-works'/, 'the learner guide navigation is not wired');
 assert.match(html, /mobile-profile/, 'mobile Profile navigation is missing');
 for (const id of ['sidebar-sync-status', 'sidebar-avatar', 'sidebar-learner-name', 'sidebar-profile-status']) assert.match(html, new RegExp('id="' + id + '"'), 'missing signed-in sidebar state: ' + id);
 assert.match(js, /function resetTurnstile/, 'Turnstile must reset after an account attempt');
