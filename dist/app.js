@@ -38,6 +38,22 @@ function mountHowItWorks(){
   const homeLink=$('#dashboard .panel-head .text-btn');if(homeLink&&homeLink.textContent.trim()==='How it works')homeLink.dataset.view='how-it-works';
 }
 mountHowItWorks();
+function mountContextualInstructions(){
+  if(document.querySelector('#learner-guidance-css'))return;
+  const stylesheet=document.createElement('link');stylesheet.id='learner-guidance-css';stylesheet.rel='stylesheet';stylesheet.href='learner-guidance.css';document.head.append(stylesheet);
+  const makeTip=(marker,title,body)=>{const tip=document.createElement('aside');tip.className='page-tip';tip.setAttribute('role','note');tip.innerHTML=`<span class="page-tip-marker" aria-hidden="true">${marker}</span><div><strong>${title}</strong><p>${body}</p></div><button class="text-btn" data-view="how-it-works">Full guide</button>`;return tip};
+  const practiceTip=makeTip('01','Choose with a purpose','Search by problem or topic, then use filters to narrow the library. Open any problem to explore it; guest drafts remain only in this browser.');
+  $('#practice .judge-notice').insertAdjacentElement('afterend',practiceTip);
+  const workspaceTip=makeTip('02','Build your own first attempt','Read the example and constraints, choose a language, then sketch an approach. “Check syntax” cannot prove that an algorithm is correct.');workspaceTip.classList.add('workspace-tip');
+  $('#submission-history').insertAdjacentElement('beforebegin',workspaceTip);
+  const progressTip=makeTip('03','Trust earned signals','Progress, topic readiness, and recommendations use eligible verified activity. Opening pages or running a local syntax check does not create a score.');
+  $('#insights .section-intro').insertAdjacentElement('afterend',progressTip);
+  const profileTip=makeTip('04','Choose what OG remembers','Use Profile to save your display name, preferred languages, and optional in-OG mentor-insight preference. Local guest drafts stay on this device.');
+  $('#profile .profile-card').insertAdjacentElement('afterend',profileTip);
+  const coachTip=makeTip('05','Make guidance useful','Tell Nova what you tried, where you are stuck, and what you expect to happen. Start with a concept or approach hint before asking for deeper help.');
+  $('#coach .coach-rules').insertAdjacentElement('afterend',coachTip);
+}
+mountContextualInstructions();
 function switchView(id,{record=true}={}){if(id==='admin'&&!serverIdentity?.isAdmin){toast('Administrator access is required.','error');return}if(id===activeView)return;if(record)viewHistory.push(activeView);activeView=id;$$('.view').forEach(v=>v.classList.toggle('active',v.id===id));$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===id));const title={dashboard:'Learn by solving',practice:'Practice library',workspace:'Problem workspace','how-it-works':'How to use OG',insights:'Your progress',coach:'Guided practice',admin:'Content studio',profile:'Your profile',privacy:'Privacy policy',disclosure:'Data disclosure'};const pageTitle=title[id]||'Optimal Guide';$('#page-title').textContent=pageTitle;document.title=pageTitle+' | OG — Optimal Guide';closeMobileMenu();updateBackControls();window.scrollTo(0,0)}
 function goBackView(){const previous=viewHistory.pop();if(previous)switchView(previous,{record:false});else switchView('dashboard',{record:false})}
 function renderHeat(){$('#heatmap').innerHTML=Array.from({length:28},()=>'<i></i>').join('')}

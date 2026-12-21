@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { strict as assert } from 'node:assert';
 
 const root = resolve(process.cwd(), 'dist');
-const files = ['index.html', '404.html', 'app.js', 'styles.css', 'refined.css', 'account.css', 'solar-system.css', 'practice-library.css', 'qa-improvements.css', 'mentor.css', 'logo.css', 'home-purpose.css', 'legal.css', 'website-polish.css', 'warm-workshop.css', 'favicon.svg', 'assets/og-optimal-guide-logo.jpg'];
+const files = ['index.html', '404.html', 'app.js', 'styles.css', 'refined.css', 'account.css', 'solar-system.css', 'practice-library.css', 'qa-improvements.css', 'mentor.css', 'logo.css', 'home-purpose.css', 'legal.css', 'website-polish.css', 'warm-workshop.css', 'learner-guidance.css', 'favicon.svg', 'assets/og-optimal-guide-logo.jpg'];
 for (const file of files) await access(resolve(root, file), constants.R_OK);
 
 const html = await readFile(resolve(root, 'index.html'), 'utf8');
@@ -28,6 +28,9 @@ assert.match(js, /'how-it-works':'How to use OG'/, 'the learner guide title is n
 assert.match(js, /dataset\.view='how-it-works'/, 'the learner guide navigation is not wired');
 for (const step of ['Pick a focused challenge', 'Read before you code', 'Work in the workspace', 'Ask for a nudge', 'Know what was checked', 'Let real work shape progress']) assert.match(js, new RegExp(step), 'the learner journey is incomplete: ' + step);
 assert.match(js, /A correctness verdict appears only when a secure isolated judge is connected/, 'guide must not overstate local evaluation');
+assert.match(js, /function mountContextualInstructions/, 'page-specific learner guidance is not mounted');
+for (const tip of ['Choose with a purpose', 'Build your own first attempt', 'Trust earned signals', 'Choose what OG remembers', 'Make guidance useful']) assert.match(js, new RegExp(tip), 'missing page-specific learner guidance: ' + tip);
+assert.match(js, /learner-guidance\.css/, 'page-specific learner guidance styles are not loaded');
 assert.match(html, /mobile-profile/, 'mobile Profile navigation is missing');
 for (const id of ['sidebar-sync-status', 'sidebar-avatar', 'sidebar-learner-name', 'sidebar-profile-status']) assert.match(html, new RegExp('id="' + id + '"'), 'missing signed-in sidebar state: ' + id);
 assert.match(js, /function resetTurnstile/, 'Turnstile must reset after an account attempt');
