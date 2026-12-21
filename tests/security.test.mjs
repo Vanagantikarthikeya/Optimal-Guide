@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert';
 import { HttpError, assertSameOrigin, corsHeaders, createRateLimiter, httpsRedirectLocation, isAdminUser, requireAdmin, requireResourceOwner, sanitizeCoachPayload, sanitizeText, securityHeaders } from '../server/security.mjs';
 import { getPublicProblemContext } from '../server/problem-catalog.mjs';
 import { createSessionCookie, readSessionToken } from '../server/session.mjs';
+import { passwordAuth } from '../server/auth.mjs';
 
 const validPayload = { stage: 'concept', mode: 'mentor', language: 'Python 3.12', problemId: 'two-sum', learnerMessage: 'How do I begin?', code: '' };
 const clean = sanitizeCoachPayload(validPayload);
@@ -35,4 +36,21 @@ process.env.FORCE_HTTPS = 'true'; process.env.TRUST_PROXY = 'true'; process.env.
 assert.equal(httpsRedirectLocation({ headers: { 'x-forwarded-proto': 'http' }, url: '/api/me' }), 'https://og.example/api/me');
 assert.equal(httpsRedirectLocation({ headers: { 'x-forwarded-proto': 'https' }, url: '/api/me' }), null);
 process.env.FORCE_HTTPS = originalForceHttps; process.env.TRUST_PROXY = originalTrustProxy; process.env.PUBLIC_ORIGIN = originalPublicOrigin;
+const originalFetch = globalThis.fetch;
+const originalSupabaseUrl = process.env.SUPABASE_URL;
+const originalSupabaseAnonKey = process.env.SUPABASE_ANON_KEY;
+process.env.SUPABASE_URL = 'https://auth.example.test';
+process.env.SUPABASE_ANON_KEY = 'test-anon-key';
+globalThis.fetch = async () => new Response(JSON.stringify({ message: 'provider detail must remain private' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+await assert.rejects(
+  () => passwordAuth({ action: 'signup', email: 'learner@example.test', password: 'safe-password' }),
+  (error) => error instanceof HttpError && error.status === 400 && error.message === 'Account creation was not accepted. Use an email address that can receive a confirmation message, then try again.'
+);
+await assert.rejects(
+  () => passwordAuth({ action: 'signin', email: 'learner@example.test', password: 'safe-password' }),
+  (error) => error instanceof HttpError && error.status === 401 && error.message === 'Sign-in was not accepted. Check your details and try again.'
+);
+globalThis.fetch = originalFetch;
+process.env.SUPABASE_URL = originalSupabaseUrl;
+process.env.SUPABASE_ANON_KEY = originalSupabaseAnonKey;
 console.log('PASS: validation, sanitization, rate limiting, origin, admin roles, and IDOR ownership protection.');

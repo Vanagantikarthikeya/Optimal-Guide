@@ -23,6 +23,13 @@ export async function passwordAuth({ action, email, password }) {
     response = await fetch(`${url}${endpoint}`, { method: 'POST', headers: { apikey: anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
   } catch { throw new HttpError(503, 'Authentication service is unavailable.'); }
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new HttpError(401, 'Sign-in was not accepted. Check your details and try again.');
+  if (!response.ok) {
+    if (response.status === 429) throw new HttpError(429, 'Too many account attempts. Please wait a moment and try again.');
+    if (response.status >= 500) throw new HttpError(503, 'Authentication service is unavailable.');
+    // Keep provider details private so account existence cannot be inferred, but
+    // name the action correctly and explain why a sign-up needs a usable inbox.
+    if (action === 'signup') throw new HttpError(400, 'Account creation was not accepted. Use an email address that can receive a confirmation message, then try again.');
+    throw new HttpError(401, 'Sign-in was not accepted. Check your details and try again.');
+  }
   return { accessToken: result.access_token || null, expiresIn: result.expires_in || null, requiresEmailConfirmation: !result.access_token };
 }
