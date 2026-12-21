@@ -44,7 +44,7 @@ on conflict do nothing;
 
 -- Official editorials and templates are public only after the associated version is published.
 insert into public.editorials(problem_version_id,overview,approach,complexity,implementation_notes,published_at)
-select pv.id,c.summary,c.approach,c.complexity,'Keep input parsing and output formatting separate from the core algorithm. Test the published example before submitting.',now()
+select pv.id,c.overview,c.approach,c.complexity,'Keep input parsing and output formatting separate from the core algorithm. Test the published example before submitting.',now()
 from public.problem_versions pv join public.problems p on p.id=pv.problem_id
 join (select * from (values
   ('two-sum','Find the two numbers that add to a target.','Track seen values and look up target minus the current value.','O(n) time, O(n) space'),

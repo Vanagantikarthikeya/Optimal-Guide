@@ -26,7 +26,7 @@ function switchView(id,{record=true}={}){if(id==='admin'&&!serverIdentity?.isAdm
 function goBackView(){const previous=viewHistory.pop();if(previous)switchView(previous,{record:false});else switchView('dashboard',{record:false})}
 function renderHeat(){$('#heatmap').innerHTML=Array.from({length:28},()=>'<i></i>').join('')}
 function diff(d){return `<span class="difficulty ${d.toLowerCase()}">${d}</span>`}
-function renderRecommended(){ $('#recommended-list').innerHTML=problems.slice(0,3).map((p,i)=>`<div class="problem-row"><span class="number">0${i+1}</span><span><strong>${p.title}</strong><small>${p.topic} · ${p.time}</small></span>${diff(p.difficulty)}<button class="text-btn" data-open-problem="${p.id}">Open</button></div>`).join('')}
+function renderRecommended(){ $('#recommended-list').innerHTML=problems.length?problems.slice(0,3).map((p,i)=>`<div class="problem-row"><span class="number">0${i+1}</span><span><strong>${p.title}</strong><small>${p.topic} · ${p.time}</small></span>${diff(p.difficulty)}<button class="text-btn" data-open-problem="${p.id}">Open</button></div>`).join(''):'<div class="empty-state"><span>⌕</span><p>No complete practice problems are available yet.</p></div>'}
 function renderHistory(){ $('#submission-history').innerHTML=history.map(h=>`<div class="history-row"><span>${h.when}</span><b style="color:${h.ok?'var(--aqua)':'var(--danger)'}">${h.result}</b></div>`).join('')}
 function toast(message,type='success'){const t=$('#toast');t.textContent=message;t.className='toast-'+type+' show';setTimeout(()=>t.classList.remove('show'),2600)}
 function selectCoachStage(stage){$$('.stage').forEach(x=>x.classList.toggle('active',x.dataset.stage===stage));$('#coach-input').placeholder='Ask Nova for a '+stage+'-level hint…';}
@@ -146,13 +146,14 @@ function renderCatalog(){
   const status=$('#catalog-status');
   status.textContent=shown.length+' of '+problems.length+' problems'+(activeFilter==='all'?'':' · '+activeFilter)+(query?' · search: “'+query+'”':'');
   const html=shown.map((problem)=>{const meta=((practiceMeta||{})[problem.id])||{related:[]};const tags=meta.related.map((tag)=>'<span>'+esc(tag)+'</span>').join('');return '<article class="problem-card" data-open-problem="'+problem.id+'"><div class="card-top"><span class="topic">'+esc(problem.topic.toUpperCase())+'</span>'+diff(problem.difficulty)+'</div><h3>'+esc(problem.title)+'</h3><p>'+esc(problem.desc)+'</p><div class="related-tags">'+tags+'</div><div class="card-foot"><span>'+esc(problem.time)+'</span><span>·</span><span class="draft-note">Sign in to track</span><button class="text-btn" data-open-problem="'+problem.id+'" aria-label="Solve '+esc(problem.title)+'">Solve</button></div></article>'}).join('');
-  $('#catalog').innerHTML=html||'<div class="catalog-empty"><span>⌕</span><h3>No matching problems</h3><p>Try a different search term or clear your active filters.</p><button class="primary" id="reset-filters">Reset filters</button></div>';
+  $('#catalog').innerHTML=html||(problems.length?'<div class="catalog-empty"><span>⌕</span><h3>No matching problems</h3><p>Try a different search term or clear your active filters.</p><button class="primary" id="reset-filters">Reset filters</button></div>':'<div class="catalog-empty"><span>⌕</span><h3>No complete practice problems yet</h3><p>OG shows a problem here only after its public learning content is ready.</p></div>');
 }
 function draftKey(){return 'og:draft:'+current.id+':'+$('#language-select').value}
 function loadDraft(){try{return localStorage.getItem(draftKey())}catch{return null}}
 function saveDraft(){try{localStorage.setItem(draftKey(),$('#code-editor').value)}catch{}}
 function openProblem(id){
   current=problems.find((problem)=>problem.id===id)||problems[0];
+  if(!current){toast('No complete practice problems are available yet.','error');switchView('practice');return}
   $('#workspace-tags').textContent=current.topic+' · '+current.difficulty;
   $('#problem-meta').textContent=current.topic.toUpperCase()+' · '+current.difficulty.toUpperCase()+' · '+current.time.toUpperCase();
   $('#problem-title').textContent=current.title;
@@ -177,6 +178,8 @@ renderCatalog();
 
 function template(){
   const language=$('#language-select').value;
+  if(current?.templates?.[language])return current.templates[language];
+  if(!current)return '';
   const name=current.id.replace(/-([a-z])/g,(_,letter)=>letter.toUpperCase());
   if(language==='Python 3.12')return 'def '+name+'(input_data):\n    # Write your solution here\n    pass\n';
   if(language==='JavaScript (Node 20)')return 'function '+name+'(inputData) {\n  // Write your solution here\n}\n';
@@ -256,12 +259,12 @@ function displayProfile(profile){
 }
 function fromCatalogApi(entry){
   const version=entry.versions?.[0]||{};const templates={};(version.templates||[]).forEach(item=>templates[item.language]=item.source);
-  const first=version.examples?.[0];return {...entry,statement:version.statement||entry.desc,constraints:Array.isArray(version.constraints)?version.constraints:[],example:first?`Input: ${first.input_text}\nOutput: ${first.output_text}${first.explanation?`\n\n${first.explanation}`:''}`:'Public example will appear once published.',templates,status:'Not started'};
+  const first=version.examples?.[0];return {...entry,statement:version.statement||'',constraints:Array.isArray(version.constraints)?version.constraints:[],example:first?`Input: ${first.input_text}\nOutput: ${first.output_text}${first.explanation?`\n\n${first.explanation}`:''}`:'',templates,status:'Not started'};
 }
 async function loadDatabaseCatalog(){
   const response=await fetch('/api/catalog',{headers:authorizationHeaders()});if(!response.ok)throw new Error('Catalog data is unavailable.');
-  const data=await response.json();if(!Array.isArray(data.problems)||!data.problems.length)throw new Error('No published problems are available yet.');
-  problems=data.problems.map(fromCatalogApi);current=problems.find(item=>item.id===current.id)||problems[0];renderRecommended();renderCatalog();
+  const data=await response.json();if(!Array.isArray(data.problems))throw new Error('Catalog data is unavailable.');
+  problems=data.problems.map(fromCatalogApi);current=problems.find(item=>item.id===current?.id)||problems[0]||null;renderRecommended();renderCatalog();
 }
 async function syncVerifiedIdentity(){try{
   try{await loadDatabaseCatalog()}catch{/* Offline/static catalog remains usable until the public service is configured. */}
