@@ -73,7 +73,7 @@ export function createOgServer() { return createServer(async (req, res) => {
   }
   const file = resolve(root, '.' + (path === '/' ? '/index.html' : path));
   if (!isInsideRoot(file)) return sendJson(req, res, 403, { error: 'Forbidden' });
-  try { const data = await readFile(file); res.writeHead(200, { ...securityHeaders(), 'Content-Type': types[extname(file)] || 'application/octet-stream' }); res.end(data); }
+  try { const data = await readFile(file); res.writeHead(200, { ...securityHeaders(), 'Content-Type': types[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache, max-age=0, must-revalidate' }); res.end(data); }
   catch { try { const page = await readFile(resolve(root, '404.html')); res.writeHead(404, { ...securityHeaders(), 'Content-Type': types['.html'] }); res.end(page); } catch { sendJson(req, res, 404, { error: 'Not found.' }); } }
 }); }
 

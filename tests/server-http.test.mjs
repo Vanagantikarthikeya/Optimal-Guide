@@ -15,6 +15,11 @@ try {
   const root = await fetch(`${baseUrl}/`);
   assert.equal(root.status, 200);
   assert.match(await root.text(), /OG — Optimal Guide/);
+  assert.equal(root.headers.get('cache-control'), 'no-cache, max-age=0, must-revalidate', 'HTML must revalidate after a deployment');
+
+  const app = await fetch(`${baseUrl}/app.js`);
+  assert.equal(app.status, 200);
+  assert.equal(app.headers.get('cache-control'), 'no-cache, max-age=0, must-revalidate', 'mutable browser code must revalidate after a deployment');
 
   const config = await fetch(`${baseUrl}/api/public-config`);
   assert.equal(config.status, 200);
