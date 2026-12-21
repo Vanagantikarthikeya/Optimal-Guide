@@ -31,6 +31,11 @@ assert.match(js, /A correctness verdict appears only when a secure isolated judg
 assert.match(js, /function mountContextualInstructions/, 'page-specific learner guidance is not mounted');
 for (const tip of ['Choose with a purpose', 'Build your own first attempt', 'Trust earned signals', 'Choose what OG remembers', 'Make guidance useful']) assert.match(js, new RegExp(tip), 'missing page-specific learner guidance: ' + tip);
 assert.match(js, /learner-guidance\.css/, 'page-specific learner guidance styles are not loaded');
+assert.match(js, /function dismissLearnerTip/, 'page-specific learner guidance is not dismissible');
+assert.match(js, /function restoreLearnerTips/, 'dismissed page tips cannot be restored');
+assert.match(js, /data-dismiss-learner-tip/, 'page-tip dismissal control is not wired');
+assert.match(js, /aria-label="Dismiss \$\{title\} help"/, 'page-tip dismissal control needs an accessible name');
+assert.match(js, /Show page tips again/, 'the full guide needs a way to restore dismissed tips');
 assert.match(html, /mobile-profile/, 'mobile Profile navigation is missing');
 for (const id of ['sidebar-sync-status', 'sidebar-avatar', 'sidebar-learner-name', 'sidebar-profile-status']) assert.match(html, new RegExp('id="' + id + '"'), 'missing signed-in sidebar state: ' + id);
 assert.match(js, /function resetTurnstile/, 'Turnstile must reset after an account attempt');
