@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server/server.mjs",
     "dev": "node --watch --env-file-if-exists=.env server/server.mjs",
-    "test": "node tests/security.test.mjs && node tests/auth.test.mjs && node tests/session-http.test.mjs && node tests/server-http.test.mjs && node tests/judge-adapter.test.mjs && node tests/content-import.test.mjs && node tests/catalog-boundary.test.mjs && node tests/frontend-smoke.mjs",
+    "test": "node tests/security.test.mjs && node tests/auth.test.mjs && node tests/session-http.test.mjs && node tests/recovery-http.test.mjs && node tests/server-http.test.mjs && node tests/judge-adapter.test.mjs && node tests/content-import.test.mjs && node tests/catalog-boundary.test.mjs && node tests/frontend-smoke.mjs",
     "content:pilot:dry-run": "node tools/content-import.mjs --pack \"D:\\OG\\OG content\\og-content\" --scope pilot",
     "content:recommended:dry-run": "node tools/content-import.mjs --pack \"D:\\OG\\OG content\\og-content\" --scope recommended",
     "content:validate": "node tools/validate-research-pack.mjs --pack \"D:\\OG\\OG content\\og-content\" --output reports/content-validation.json",

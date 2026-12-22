@@ -15,6 +15,71 @@ export function sanitizeCredentials(payload) {
   return { email, password, captchaToken: sanitizeText(payload.captchaToken, 4096, 'captcha token') };
 }
 
+export function sanitizeEmailRequest(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new HttpError(400, 'Invalid request body.');
+  const email = sanitizeText(payload.email, 254, 'email').toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'Enter a valid email address.');
+  return { email, captchaToken: sanitizeText(payload.captchaToken, 4096, 'captcha token') };
+}
+
+export function sanitizeRecoveryTokens(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new HttpError(400, 'Invalid recovery session.');
+  return { accessToken: sanitizeText(payload.accessToken, 4096, 'recovery token'), refreshToken: sanitizeText(payload.refreshToken, 4096, 'recovery token') };
+}
+
+export function sanitizeRecoveryTokenHash(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new HttpError(400, 'Invalid recovery link.');
+  return sanitizeText(payload.tokenHash, 4096, 'recovery token');
+}
+
+function emailRedirectUrl() {
+  const origin = process.env.PUBLIC_ORIGIN?.replace(/\/$/, '');
+  return origin?.startsWith('http') ? `${origin}/auth/recovery` : undefined;
+}
+
+async function requestEmail(endpoint, body) {
+  const { url, anonKey } = authConfig();
+  let response;
+  try { response = await fetch(`${url}${endpoint}`, { method: 'POST', headers: { apikey: anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+  catch { throw new HttpError(503, 'Authentication service is unavailable.'); }
+  if (response.status === 429) throw new HttpError(429, 'Please wait before requesting another email.');
+  if (!response.ok && response.status >= 500) throw new HttpError(503, 'Authentication service is unavailable.');
+}
+
+export async function requestPasswordRecovery(email) { await requestEmail('/auth/v1/recover', { email, redirect_to: emailRedirectUrl() }); }
+export async function resendConfirmation(email) { await requestEmail('/auth/v1/resend', { type: 'signup', email, options: { emailRedirectTo: emailRedirectUrl() } }); }
+
+export async function updatePassword(accessToken, password) {
+  if (!accessToken) throw new HttpError(401, 'Your recovery session has ended. Request a new reset email.');
+  const { url, anonKey } = authConfig();
+  let response;
+  try { response = await fetch(`${url}/auth/v1/user`, { method: 'PUT', headers: { apikey: anonKey, Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) }); }
+  catch { throw new HttpError(503, 'Authentication service is unavailable.'); }
+  if (response.status === 401) throw new HttpError(401, 'Your recovery session has ended. Request a new reset email.');
+  if (response.status === 400 || response.status === 422) throw new HttpError(400, 'Choose a stronger password and try again.');
+  if (!response.ok) throw new HttpError(503, 'Password update is temporarily unavailable.');
+}
+
+export async function verifyRecoverySession(accessToken, refreshToken) {
+  const { url, anonKey } = authConfig();
+  let response;
+  try { response = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anonKey, Authorization: `Bearer ${accessToken}` } }); }
+  catch { throw new HttpError(503, 'Authentication service is unavailable.'); }
+  const user = await response.json().catch(() => null);
+  if (!response.ok || !user?.id) throw new HttpError(401, 'Your recovery link is invalid or has expired. Request a new reset email.');
+  return { accessToken, refreshToken };
+}
+
+export async function verifyRecoveryTokenHash(tokenHash) {
+  const { url, anonKey } = authConfig();
+  let response;
+  try { response = await fetch(`${url}/auth/v1/verify`, { method: 'POST', headers: { apikey: anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ token_hash: tokenHash, type: 'recovery' }) }); }
+  catch { throw new HttpError(503, 'Authentication service is unavailable.'); }
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.access_token || !result.refresh_token) throw new HttpError(401, 'Your recovery link is invalid or has expired. Request a new reset email.');
+  return { accessToken: result.access_token, refreshToken: result.refresh_token, expiresIn: result.expires_in || null };
+}
+
 export async function passwordAuth({ action, email, password }) {
   const { url, anonKey } = authConfig();
   const endpoint = action === 'signup' ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';

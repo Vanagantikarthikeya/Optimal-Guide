@@ -53,7 +53,10 @@ until the separate isolated runner has been built and verified.
 
 In **Authentication → URL Configuration**, set the Site URL to the generated
 Railway URL and add both it and `http://127.0.0.1:4174` as allowed redirect
-URLs. This lets email-confirmation links return learners to OG.
+URLs. This lets email-confirmation and password-recovery links return learners
+to OG. Set the recovery redirect to `https://<your-app>.up.railway.app/auth/recovery`
+(and the matching local path during local testing); OG verifies the returned
+recovery token on the server before it displays the new-password form.
 
 ## Production acceptance check
 
@@ -64,9 +67,11 @@ After deployment:
 2. Confirm the site redirects to HTTPS.
 3. Create an account with a real Turnstile challenge, confirm the email, then
    sign in and save a profile.
-4. Confirm that a code submission says verified evaluation is unavailable
+4. Request a password reset, use the email link once, set a new password, and
+   confirm that the old password no longer works.
+5. Confirm that a code submission says verified evaluation is unavailable
    rather than reporting an invented verdict.
-5. Check the Railway logs contain no passwords, access tokens, API keys, or
+6. Check the Railway logs contain no passwords, access tokens, API keys, or
    private test data.
 
 If the Turnstile widget is not configured, OG deliberately blocks sign-up and

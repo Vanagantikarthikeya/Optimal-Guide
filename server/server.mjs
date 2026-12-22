@@ -2,11 +2,11 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, isAbsolute, relative, resolve } from 'node:path';
 import { createGeminiHint } from './gemini-coach.mjs';
-import { HttpError, assertSameOrigin, corsHeaders, createRateLimiter, httpsRedirectLocation, isAdminUser, readJsonBody, requestIp, requireAdmin, requireAuthenticatedUser, sanitizeCoachPayload, sanitizeSubmissionPayload, securityHeaders } from './security.mjs';
+import { HttpError, assertSameOrigin, corsHeaders, createRateLimiter, httpsRedirectLocation, isAdminUser, readJsonBody, requestIp, requireAdmin, requireAuthenticatedUser, sanitizeCoachPayload, sanitizeSubmissionPayload, sanitizeText, securityHeaders } from './security.mjs';
 import { getPublicProblemContext } from './problem-catalog.mjs';
 import { catalogFromDatabase, profileFromDatabase, publicCatalogFromDatabase, supabaseRest } from './supabase-rest.mjs';
 import { enqueueIsolatedSubmission, judgeConfigured } from './judge-adapter.mjs';
-import { passwordAuth, refreshAuthSession, revokeAuthSession, sanitizeCredentials } from './auth.mjs';
+import { passwordAuth, refreshAuthSession, requestPasswordRecovery, resendConfirmation, revokeAuthSession, sanitizeCredentials, sanitizeEmailRequest, sanitizeRecoveryTokenHash, sanitizeRecoveryTokens, updatePassword, verifyRecoverySession, verifyRecoveryTokenHash } from './auth.mjs';
 import { verifyTurnstile } from './turnstile.mjs';
 import { clearSessionCookies, createSessionCookies, readRefreshToken, readSessionToken } from './session.mjs';
 const root = resolve('dist');
@@ -38,6 +38,22 @@ export function createOgServer() { return createServer(async (req, res) => {
         const result = await refreshAuthSession(readRefreshToken(req));
         return sendJson(req, res, 200, { refreshed: true }, { 'Set-Cookie': createSessionCookies(result.accessToken, result.refreshToken, result.expiresIn) });
       }
+      if (req.method === 'POST' && (path === '/api/auth/password-reset' || path === '/api/auth/resend-confirmation')) {
+        const body = sanitizeEmailRequest(await readJsonBody(req));
+        await verifyTurnstile(body.captchaToken, requestIp(req));
+        if (path.endsWith('password-reset')) await requestPasswordRecovery(body.email); else await resendConfirmation(body.email);
+        return sendJson(req, res, 200, { requested: true });
+      }
+      if (req.method === 'POST' && path === '/api/auth/recovery-session') {
+        const tokens = sanitizeRecoveryTokens(await readJsonBody(req));
+        const result = await verifyRecoverySession(tokens.accessToken, tokens.refreshToken);
+        return sendJson(req, res, 200, { recovered: true }, { 'Set-Cookie': createSessionCookies(result.accessToken, result.refreshToken) });
+      }
+      if (req.method === 'POST' && path === '/api/auth/recovery-verify') {
+        const tokenHash = sanitizeRecoveryTokenHash(await readJsonBody(req));
+        const result = await verifyRecoveryTokenHash(tokenHash);
+        return sendJson(req, res, 200, { recovered: true }, { 'Set-Cookie': createSessionCookies(result.accessToken, result.refreshToken, result.expiresIn) });
+      }
       if (req.method === 'GET' && path === '/api/public-config') return sendJson(req, res, 200, { turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null });
       // Published catalog metadata is deliberately public. Drafts, tests,
       // editorials, learner activity, and submissions remain authenticated.
@@ -47,6 +63,13 @@ export function createOgServer() { return createServer(async (req, res) => {
         return sendJson(req, res, 200, { signedOut: true }, { 'Set-Cookie': clearSessionCookies() });
       }
       const user = await requireAuthenticatedUser(req);
+      if (req.method === 'POST' && path === '/api/auth/password-update') {
+        const body = await readJsonBody(req);
+        const password = sanitizeText(body.password, 128, 'password');
+        if (password.length < 8) throw new HttpError(400, 'Choose a password with at least 8 characters.');
+        await updatePassword(readSessionToken(req), password);
+        return sendJson(req, res, 200, { updated: true });
+      }
       if (req.method === 'GET' && path === '/api/me') {
         const profile = await profileFromDatabase(req, user.id);
         return sendJson(req, res, 200, { user: { id: user.id, isAdmin: isAdminUser(user) }, profile, judge: { enabled: judgeConfigured() } });
@@ -78,7 +101,9 @@ export function createOgServer() { return createServer(async (req, res) => {
       return sendJson(req, res, 404, { error: 'API route not found.' });
     } catch (error) { const status = error instanceof HttpError ? error.status : 503; return sendJson(req, res, status, { error: error instanceof HttpError ? error.message : 'Service temporarily unavailable.' }); }
   }
-  const file = resolve(root, '.' + (path === '/' ? '/index.html' : path));
+  // Supabase recovery emails return here with credentials in the URL fragment.
+  // Serve the single-page app without handing that fragment to the web server.
+  const file = resolve(root, '.' + (path === '/' || path === '/auth/recovery' ? '/index.html' : path));
   if (!isInsideRoot(file)) return sendJson(req, res, 403, { error: 'Forbidden' });
   try { const data = await readFile(file); res.writeHead(200, { ...securityHeaders(), 'Content-Type': types[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache, max-age=0, must-revalidate' }); res.end(data); }
   catch { try { const page = await readFile(resolve(root, '404.html')); res.writeHead(404, { ...securityHeaders(), 'Content-Type': types['.html'] }); res.end(page); } catch { sendJson(req, res, 404, { error: 'Not found.' }); } }

@@ -17,6 +17,13 @@ try {
   assert.match(await root.text(), /OG — Optimal Guide/);
   assert.equal(root.headers.get('cache-control'), 'no-cache, max-age=0, must-revalidate', 'HTML must revalidate after a deployment');
 
+  const recovery = await fetch(`${baseUrl}/auth/recovery`);
+  assert.equal(recovery.status, 200, 'the configured recovery callback must load the application');
+  const recoveryHtml = await recovery.text();
+  assert.match(recoveryHtml, /OG — Optimal Guide/);
+  assert.match(recoveryHtml, /href="\/styles\.css"/, 'recovery callbacks must use root-relative style assets');
+  assert.match(recoveryHtml, /src="\/app\.js"/, 'recovery callbacks must use a root-relative app script');
+
   const app = await fetch(`${baseUrl}/app.js`);
   assert.equal(app.status, 200);
   assert.equal(app.headers.get('cache-control'), 'no-cache, max-age=0, must-revalidate', 'mutable browser code must revalidate after a deployment');
