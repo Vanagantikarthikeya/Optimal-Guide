@@ -31,5 +31,33 @@ export async function passwordAuth({ action, email, password }) {
     if (action === 'signup') throw new HttpError(400, 'Account creation was not accepted. Use an email address that can receive a confirmation message, then try again.');
     throw new HttpError(401, 'Sign-in was not accepted. Check your details and try again.');
   }
-  return { accessToken: result.access_token || null, expiresIn: result.expires_in || null, requiresEmailConfirmation: !result.access_token };
+  return { accessToken: result.access_token || null, refreshToken: result.refresh_token || null, expiresIn: result.expires_in || null, requiresEmailConfirmation: !result.access_token };
+}
+
+export async function refreshAuthSession(refreshToken) {
+  if (!refreshToken) throw new HttpError(401, 'Your session has ended. Sign in again.');
+  const { url, anonKey } = authConfig();
+  let response;
+  try {
+    response = await fetch(`${url}/auth/v1/token?grant_type=refresh_token`, { method: 'POST', headers: { apikey: anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: refreshToken }) });
+  } catch { throw new HttpError(503, 'Authentication service is unavailable.'); }
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.access_token || !result.refresh_token) {
+    if (response.status === 429) throw new HttpError(429, 'Too many session refresh attempts. Please wait a moment and try again.');
+    if (response.status >= 500) throw new HttpError(503, 'Authentication service is unavailable.');
+    throw new HttpError(401, 'Your session has ended. Sign in again.');
+  }
+  return { accessToken: result.access_token, refreshToken: result.refresh_token, expiresIn: result.expires_in || null };
+}
+
+export async function revokeAuthSession(accessToken) {
+  if (!accessToken) return;
+  const { url, anonKey } = authConfig();
+  let response;
+  try {
+    response = await fetch(`${url}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: anonKey, Authorization: `Bearer ${accessToken}` } });
+  } catch { throw new HttpError(503, 'Authentication service is unavailable.'); }
+  if (response.ok || response.status === 401) return;
+  if (response.status === 429) throw new HttpError(429, 'Too many account requests. Please wait a moment and try again.');
+  throw new HttpError(503, 'Authentication service is unavailable.');
 }

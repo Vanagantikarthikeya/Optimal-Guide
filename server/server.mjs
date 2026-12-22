@@ -6,9 +6,9 @@ import { HttpError, assertSameOrigin, corsHeaders, createRateLimiter, httpsRedir
 import { getPublicProblemContext } from './problem-catalog.mjs';
 import { catalogFromDatabase, profileFromDatabase, publicCatalogFromDatabase, supabaseRest } from './supabase-rest.mjs';
 import { enqueueIsolatedSubmission, judgeConfigured } from './judge-adapter.mjs';
-import { passwordAuth, sanitizeCredentials } from './auth.mjs';
+import { passwordAuth, refreshAuthSession, revokeAuthSession, sanitizeCredentials } from './auth.mjs';
 import { verifyTurnstile } from './turnstile.mjs';
-import { clearSessionCookie, createSessionCookie } from './session.mjs';
+import { clearSessionCookies, createSessionCookies, readRefreshToken, readSessionToken } from './session.mjs';
 const root = resolve('dist');
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
 const apiLimiter = createRateLimiter({ limit: Number(process.env.API_RATE_LIMIT || 12), windowMs: 60_000 });
@@ -31,15 +31,22 @@ export function createOgServer() { return createServer(async (req, res) => {
         const body = sanitizeCredentials(await readJsonBody(req));
         await verifyTurnstile(body.captchaToken, requestIp(req));
         const result = await passwordAuth({ action: path.endsWith('sign-up') ? 'signup' : 'signin', ...body });
-        const headers = result.accessToken ? { 'Set-Cookie': createSessionCookie(result.accessToken, result.expiresIn) } : {};
+        const headers = result.accessToken ? { 'Set-Cookie': createSessionCookies(result.accessToken, result.refreshToken, result.expiresIn) } : {};
         return sendJson(req, res, 200, { requiresEmailConfirmation: result.requiresEmailConfirmation }, headers);
+      }
+      if (req.method === 'POST' && path === '/api/auth/refresh') {
+        const result = await refreshAuthSession(readRefreshToken(req));
+        return sendJson(req, res, 200, { refreshed: true }, { 'Set-Cookie': createSessionCookies(result.accessToken, result.refreshToken, result.expiresIn) });
       }
       if (req.method === 'GET' && path === '/api/public-config') return sendJson(req, res, 200, { turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null });
       // Published catalog metadata is deliberately public. Drafts, tests,
       // editorials, learner activity, and submissions remain authenticated.
       if (req.method === 'GET' && path === '/api/catalog') return sendJson(req, res, 200, { problems: await publicCatalogFromDatabase() }, { 'Cache-Control': 'public, max-age=60' });
+      if (req.method === 'POST' && path === '/api/auth/sign-out') {
+        await revokeAuthSession(readSessionToken(req));
+        return sendJson(req, res, 200, { signedOut: true }, { 'Set-Cookie': clearSessionCookies() });
+      }
       const user = await requireAuthenticatedUser(req);
-      if (req.method === 'POST' && path === '/api/auth/sign-out') return sendJson(req, res, 200, { signedOut: true }, { 'Set-Cookie': clearSessionCookie() });
       if (req.method === 'GET' && path === '/api/me') {
         const profile = await profileFromDatabase(req, user.id);
         return sendJson(req, res, 200, { user: { id: user.id, isAdmin: isAdminUser(user) }, profile, judge: { enabled: judgeConfigured() } });

@@ -84,6 +84,10 @@ assert.match(turnstile, /siteverify/, 'server-side Turnstile verification is mis
 assert.match(html, /id="turnstile-widget"/, 'real Turnstile widget target is missing');
 assert.match(js, /initialiseTurnstile/, 'Turnstile widget is not initialised');
 assert.doesNotMatch(js, /setItem\('og:access-token'/, 'access tokens must not be persisted in browser storage');
+assert.match(js, /fetch\('\/api\/auth\/refresh',\{method:'POST'\}\)/, 'expired browser sessions must request a server-side refresh');
+assert.match(js, /Signed out securely\. Local drafts remain on this device\./, 'sign-out must not claim remote completion before the server confirms it');
+assert.match(apiServer, /api\/auth\/refresh/, 'server-side session refresh route is missing');
+assert.match(apiServer, /revokeAuthSession/, 'server-side remote logout is missing');
 assert.match(html, /data-admin-only hidden/, 'admin UI is not hidden for guests');
 assert.match(legalCss, /\[hidden\]\{display:none!important\}/, 'hidden controls can be overridden by component styles');
 for (const id of ['privacy', 'disclosure']) assert.match(html, new RegExp('id="' + id + '"'), 'missing legal view: ' + id);

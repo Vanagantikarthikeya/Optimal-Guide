@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { HttpError, assertSameOrigin, corsHeaders, createRateLimiter, httpsRedirectLocation, isAdminUser, requireAdmin, requireResourceOwner, sanitizeCoachPayload, sanitizeText, securityHeaders } from '../server/security.mjs';
 import { getPublicProblemContext } from '../server/problem-catalog.mjs';
-import { createSessionCookie, readSessionToken } from '../server/session.mjs';
+import { clearSessionCookies, createSessionCookie, createSessionCookies, readRefreshToken, readSessionToken } from '../server/session.mjs';
 import { passwordAuth } from '../server/auth.mjs';
 
 const validPayload = { stage: 'concept', mode: 'mentor', language: 'Python 3.12', problemId: 'two-sum', learnerMessage: 'How do I begin?', code: '' };
@@ -30,7 +30,11 @@ assert.equal(corsHeaders({ headers: { origin: 'http://localhost:4174' } })['Acce
 assert.equal(readSessionToken({ headers: { cookie: 'other=value; og_session=cookie-token' } }), 'cookie-token');
 assert.equal(readSessionToken({ headers: { authorization: 'Bearer header-token', cookie: 'og_session=cookie-token' } }), 'header-token');
 assert.equal(readSessionToken({ headers: { cookie: 'og_session=%E0%A4%A' } }), null);
+assert.equal(readRefreshToken({ headers: { cookie: 'og_refresh=refresh-token; og_session=cookie-token' } }), 'refresh-token');
 assert.match(createSessionCookie('token-value', 120), /HttpOnly; SameSite=Strict; Max-Age=120/);
+assert.equal(createSessionCookies('access-token', 'refresh-token', 120).length, 2);
+assert.match(createSessionCookies('access-token', 'refresh-token', 120)[1], /og_refresh=refresh-token; Path=\/; HttpOnly; SameSite=Strict; Max-Age=2592000/);
+assert.deepEqual(clearSessionCookies().map((cookie) => cookie.split('=')[0]), ['og_session', 'og_refresh']);
 const originalForceHttps = process.env.FORCE_HTTPS; const originalTrustProxy = process.env.TRUST_PROXY; const originalPublicOrigin = process.env.PUBLIC_ORIGIN;
 process.env.FORCE_HTTPS = 'true'; process.env.TRUST_PROXY = 'true'; process.env.PUBLIC_ORIGIN = 'https://og.example';
 assert.equal(httpsRedirectLocation({ headers: { 'x-forwarded-proto': 'http' }, url: '/api/me' }), 'https://og.example/api/me');
