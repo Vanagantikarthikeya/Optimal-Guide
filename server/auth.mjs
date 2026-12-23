@@ -92,7 +92,6 @@ async function requestEmail(endpoint, body) {
 }
 
 export async function requestPasswordRecovery(email) { await requestEmail('/auth/v1/recover', { email, redirect_to: emailRedirectUrl() }); }
-export async function resendConfirmation(email) { await requestEmail('/auth/v1/resend', { type: 'signup', email, options: { emailRedirectTo: emailRedirectUrl() } }); }
 
 export async function updatePassword(accessToken, password) {
   if (!accessToken) throw new HttpError(401, 'Your recovery session has ended. Request a new reset email.');

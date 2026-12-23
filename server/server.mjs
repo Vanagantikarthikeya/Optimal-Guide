@@ -6,7 +6,7 @@ import { HttpError, assertSameOrigin, corsHeaders, createRateLimiter, httpsRedir
 import { getPublicProblemContext } from './problem-catalog.mjs';
 import { catalogFromDatabase, profileFromDatabase, publicCatalogFromDatabase, supabaseRest } from './supabase-rest.mjs';
 import { enqueueIsolatedSubmission, judgeConfigured } from './judge-adapter.mjs';
-import { createGoogleOAuthAttempt, exchangeGoogleAuthorizationCode, passwordAuth, refreshAuthSession, requestPasswordRecovery, resendConfirmation, revokeAuthSession, sanitizeCredentials, sanitizeEmailRequest, sanitizeRecoveryTokenHash, sanitizeRecoveryTokens, updatePassword, verifyRecoverySession, verifyRecoveryTokenHash } from './auth.mjs';
+import { createGoogleOAuthAttempt, exchangeGoogleAuthorizationCode, passwordAuth, refreshAuthSession, requestPasswordRecovery, revokeAuthSession, sanitizeCredentials, sanitizeEmailRequest, sanitizeRecoveryTokenHash, sanitizeRecoveryTokens, updatePassword, verifyRecoverySession, verifyRecoveryTokenHash } from './auth.mjs';
 import { verifyTurnstile } from './turnstile.mjs';
 import { clearOAuthAttemptCookies, clearSessionCookies, createOAuthAttemptCookies, createSessionCookies, readOAuthAttempt, readRefreshToken, readSessionToken } from './session.mjs';
 const root = resolve('dist');
@@ -43,10 +43,10 @@ export function createOgServer() { return createServer(async (req, res) => {
         const result = await refreshAuthSession(readRefreshToken(req));
         return sendJson(req, res, 200, { refreshed: true }, { 'Set-Cookie': createSessionCookies(result.accessToken, result.refreshToken, result.expiresIn) });
       }
-      if (req.method === 'POST' && (path === '/api/auth/password-reset' || path === '/api/auth/resend-confirmation')) {
+      if (req.method === 'POST' && path === '/api/auth/password-reset') {
         const body = sanitizeEmailRequest(await readJsonBody(req));
         await verifyTurnstile(body.captchaToken, requestIp(req));
-        if (path.endsWith('password-reset')) await requestPasswordRecovery(body.email); else await resendConfirmation(body.email);
+        await requestPasswordRecovery(body.email);
         return sendJson(req, res, 200, { requested: true });
       }
       if (req.method === 'POST' && path === '/api/auth/recovery-session') {

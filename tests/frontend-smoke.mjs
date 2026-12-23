@@ -90,7 +90,9 @@ assert.match(js, /fetch\('\/api\/auth\/refresh',\{method:'POST'\}\)/, 'expired b
 assert.match(js, /Signed out securely\. Local drafts remain on this device\./, 'sign-out must not claim remote completion before the server confirms it');
 assert.match(apiServer, /api\/auth\/refresh/, 'server-side session refresh route is missing');
 assert.match(apiServer, /revokeAuthSession/, 'server-side remote logout is missing');
-for (const endpoint of ['password-reset', 'resend-confirmation', 'recovery-session', 'recovery-verify', 'password-update']) assert.match(apiServer, new RegExp('api\\/auth\\/' + endpoint), 'missing account recovery route: ' + endpoint);
+for (const endpoint of ['password-reset', 'recovery-session', 'recovery-verify', 'password-update']) assert.match(apiServer, new RegExp('api\\/auth\\/' + endpoint), 'missing account recovery route: ' + endpoint);
+assert.doesNotMatch(apiServer, /resend-confirmation/, 'confirmation resend must not be exposed as an API route');
+assert.doesNotMatch(js, /Resend confirmation/, 'confirmation resend must not be shown to learners');
 assert.ok(apiServer.includes('/api/auth/google'), 'Google OAuth start route is missing');
 assert.ok(apiServer.includes('/auth/callback'), 'Google OAuth callback route is missing');
 assert.match(js, /id='google-sign-in'/, 'Google sign-in control is not mounted');

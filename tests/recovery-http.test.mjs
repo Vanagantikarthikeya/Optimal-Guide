@@ -16,7 +16,7 @@ globalThis.fetch = async (url, options = {}) => {
   if (address.startsWith('http://127.0.0.1:')) return originalFetch(url, options);
   upstream.push({ url: address, options });
   if (address.includes('siteverify')) return new Response(JSON.stringify({ success: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-  if (address.endsWith('/auth/v1/recover') || address.endsWith('/auth/v1/resend')) return new Response(JSON.stringify({}), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  if (address.endsWith('/auth/v1/recover')) return new Response(JSON.stringify({}), { status: 200, headers: { 'Content-Type': 'application/json' } });
   if (address.endsWith('/auth/v1/verify')) return new Response(JSON.stringify({ access_token: 'verified-access', refresh_token: 'verified-refresh', expires_in: 3600 }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   if (address.endsWith('/auth/v1/user')) return new Response(JSON.stringify({ id: 'recovery-user' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   throw new Error(`Unexpected upstream request: ${address}`);
@@ -35,14 +35,8 @@ try {
   assert.equal(reset.status, 200);
   assert.deepEqual(await reset.json(), { requested: true });
 
-  const resend = await post('/api/auth/resend-confirmation', { email: 'learner@example.test', captchaToken: 'test-captcha-token' });
-  assert.equal(resend.status, 200);
-  assert.deepEqual(await resend.json(), { requested: true });
-
   const recoveryRequest = upstream.find((request) => request.url.endsWith('/auth/v1/recover'));
   assert.deepEqual(JSON.parse(recoveryRequest.options.body), { email: 'learner@example.test', redirect_to: 'http://127.0.0.1:4175/auth/recovery' });
-  const resendRequest = upstream.find((request) => request.url.endsWith('/auth/v1/resend'));
-  assert.deepEqual(JSON.parse(resendRequest.options.body), { type: 'signup', email: 'learner@example.test', options: { emailRedirectTo: 'http://127.0.0.1:4175/auth/recovery' } });
 
   const recovery = await post('/api/auth/recovery-session', { accessToken: 'recovery-access', refreshToken: 'recovery-refresh' });
   assert.equal(recovery.status, 200);
@@ -78,4 +72,4 @@ try {
   }
 }
 
-console.log('PASS: password recovery and confirmation resend protect email privacy and update only an authenticated recovery session.');
+console.log('PASS: password recovery protects email privacy and updates only an authenticated recovery session.');
