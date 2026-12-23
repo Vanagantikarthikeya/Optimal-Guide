@@ -1,4 +1,5 @@
 import { HttpError, sanitizeText } from './security.mjs';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 function authConfig() {
   const url = process.env.SUPABASE_URL?.replace(/\/$/, '');
@@ -35,6 +36,50 @@ export function sanitizeRecoveryTokenHash(payload) {
 function emailRedirectUrl() {
   const origin = process.env.PUBLIC_ORIGIN?.replace(/\/$/, '');
   return origin?.startsWith('http') ? `${origin}/auth/recovery` : undefined;
+}
+
+function publicOrigin() {
+  const origin = process.env.PUBLIC_ORIGIN?.replace(/\/$/, '');
+  if (!origin?.startsWith('http://') && !origin?.startsWith('https://')) throw new HttpError(503, 'Google sign-in is not configured.');
+  return origin;
+}
+
+function base64Url(value) { return Buffer.from(value).toString('base64url'); }
+
+function safeEqual(left, right) {
+  if (typeof left !== 'string' || typeof right !== 'string' || left.length !== right.length) return false;
+  return timingSafeEqual(Buffer.from(left), Buffer.from(right));
+}
+
+export function createGoogleOAuthAttempt() {
+  const { url } = authConfig();
+  const verifier = base64Url(randomBytes(48));
+  const state = base64Url(randomBytes(32));
+  const challenge = createHash('sha256').update(verifier).digest('base64url');
+  const authorize = new URL(`${url}/auth/v1/authorize`);
+  authorize.searchParams.set('provider', 'google');
+  authorize.searchParams.set('redirect_to', `${publicOrigin()}/auth/callback`);
+  authorize.searchParams.set('code_challenge', challenge);
+  authorize.searchParams.set('code_challenge_method', 'S256');
+  authorize.searchParams.set('state', state);
+  return { authorizationUrl: authorize.toString(), state, verifier };
+}
+
+export async function exchangeGoogleAuthorizationCode({ code, state, attempt }) {
+  const safeCode = sanitizeText(code, 4096, 'Google sign-in response');
+  const safeState = sanitizeText(state, 4096, 'Google sign-in response');
+  if (!attempt?.state || !attempt?.verifier || !safeEqual(safeState, attempt.state)) throw new HttpError(401, 'Google sign-in could not be verified. Please try again.');
+  const { url, anonKey } = authConfig();
+  let response;
+  try {
+    response = await fetch(`${url}/auth/v1/token?grant_type=pkce`, { method: 'POST', headers: { apikey: anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ auth_code: safeCode, code_verifier: attempt.verifier }) });
+  } catch { throw new HttpError(503, 'Authentication service is unavailable.'); }
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.access_token || !result.refresh_token) {
+    if (response.status >= 500) throw new HttpError(503, 'Authentication service is unavailable.');
+    throw new HttpError(401, 'Google sign-in could not be completed. Please try again.');
+  }
+  return { accessToken: result.access_token, refreshToken: result.refresh_token, expiresIn: result.expires_in || null };
 }
 
 async function requestEmail(endpoint, body) {

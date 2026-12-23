@@ -91,6 +91,11 @@ assert.match(js, /Signed out securely\. Local drafts remain on this device\./, '
 assert.match(apiServer, /api\/auth\/refresh/, 'server-side session refresh route is missing');
 assert.match(apiServer, /revokeAuthSession/, 'server-side remote logout is missing');
 for (const endpoint of ['password-reset', 'resend-confirmation', 'recovery-session', 'recovery-verify', 'password-update']) assert.match(apiServer, new RegExp('api\\/auth\\/' + endpoint), 'missing account recovery route: ' + endpoint);
+assert.ok(apiServer.includes('/api/auth/google'), 'Google OAuth start route is missing');
+assert.ok(apiServer.includes('/auth/callback'), 'Google OAuth callback route is missing');
+assert.match(js, /id='google-sign-in'/, 'Google sign-in control is not mounted');
+assert.match(js, /Continue with Google/, 'Google sign-in control is not labelled');
+assert.match(js, /consumeGoogleSignInNotice/, 'Google sign-in feedback is not handled');
 assert.match(js, /mountRecoveryFlow/, 'account recovery controls are not mounted');
 assert.match(js, /acceptRecoveryLink/, 'recovery links are not handled');
 assert.match(js, /token_hash/, 'token-hash recovery links are not handled');

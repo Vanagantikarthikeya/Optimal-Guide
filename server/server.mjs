@@ -6,13 +6,14 @@ import { HttpError, assertSameOrigin, corsHeaders, createRateLimiter, httpsRedir
 import { getPublicProblemContext } from './problem-catalog.mjs';
 import { catalogFromDatabase, profileFromDatabase, publicCatalogFromDatabase, supabaseRest } from './supabase-rest.mjs';
 import { enqueueIsolatedSubmission, judgeConfigured } from './judge-adapter.mjs';
-import { passwordAuth, refreshAuthSession, requestPasswordRecovery, resendConfirmation, revokeAuthSession, sanitizeCredentials, sanitizeEmailRequest, sanitizeRecoveryTokenHash, sanitizeRecoveryTokens, updatePassword, verifyRecoverySession, verifyRecoveryTokenHash } from './auth.mjs';
+import { createGoogleOAuthAttempt, exchangeGoogleAuthorizationCode, passwordAuth, refreshAuthSession, requestPasswordRecovery, resendConfirmation, revokeAuthSession, sanitizeCredentials, sanitizeEmailRequest, sanitizeRecoveryTokenHash, sanitizeRecoveryTokens, updatePassword, verifyRecoverySession, verifyRecoveryTokenHash } from './auth.mjs';
 import { verifyTurnstile } from './turnstile.mjs';
-import { clearSessionCookies, createSessionCookies, readRefreshToken, readSessionToken } from './session.mjs';
+import { clearOAuthAttemptCookies, clearSessionCookies, createOAuthAttemptCookies, createSessionCookies, readOAuthAttempt, readRefreshToken, readSessionToken } from './session.mjs';
 const root = resolve('dist');
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
 const apiLimiter = createRateLimiter({ limit: Number(process.env.API_RATE_LIMIT || 12), windowMs: 60_000 });
 function sendJson(req, res, status, body, extra = {}) { res.writeHead(status, { ...securityHeaders(), ...corsHeaders(req), 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra }); res.end(JSON.stringify(body)); }
+function redirect(res, location, cookies = []) { res.writeHead(302, { ...securityHeaders(), Location: location, 'Cache-Control': 'no-store', ...(cookies.length ? { 'Set-Cookie': cookies } : {}) }); res.end(); }
 function isInsideRoot(file) { const path = relative(root, file); return path && !path.startsWith('..') && !isAbsolute(path); }
 
 export function createOgServer() { return createServer(async (req, res) => {
@@ -25,8 +26,12 @@ export function createOgServer() { return createServer(async (req, res) => {
     const rate = apiLimiter(requestIp(req));
     if (!rate.allowed) return sendJson(req, res, 429, { error: 'Too many requests. Please try again shortly.' }, { 'Retry-After': String(rate.retryAfter) });
     try {
-      // These are the sole unauthenticated API actions. They are rate-limited,
-      // same-origin, CAPTCHA verified, and hand credentials only to Supabase Auth.
+      // Unauthenticated account actions are rate-limited and same-origin.
+      // Password actions use Turnstile; Google uses provider authentication plus PKCE/state.
+      if (req.method === 'GET' && path === '/api/auth/google') {
+        const attempt = createGoogleOAuthAttempt();
+        return redirect(res, attempt.authorizationUrl, createOAuthAttemptCookies(attempt.state, attempt.verifier));
+      }
       if (req.method === 'POST' && (path === '/api/auth/sign-in' || path === '/api/auth/sign-up')) {
         const body = sanitizeCredentials(await readJsonBody(req));
         await verifyTurnstile(body.captchaToken, requestIp(req));
@@ -100,6 +105,15 @@ export function createOgServer() { return createServer(async (req, res) => {
       if (req.method === 'POST' && path === '/api/coach') { const body = sanitizeCoachPayload(await readJsonBody(req)); const problem = getPublicProblemContext(body.problemId); if (!problem) return sendJson(req, res, 404, { error: 'Problem not found.' }); const hint = await createGeminiHint({ ...body, problem }); return sendJson(req, res, 200, { hint }); }
       return sendJson(req, res, 404, { error: 'API route not found.' });
     } catch (error) { const status = error instanceof HttpError ? error.status : 503; return sendJson(req, res, status, { error: error instanceof HttpError ? error.message : 'Service temporarily unavailable.' }); }
+  }
+  if (req.method === 'GET' && path === '/auth/callback') {
+    const callback = new URL(req.url || '/', 'http://localhost');
+    try {
+      const result = await exchangeGoogleAuthorizationCode({ code: callback.searchParams.get('code'), state: callback.searchParams.get('state'), attempt: readOAuthAttempt(req) });
+      return redirect(res, '/#profile?auth=google', [...createSessionCookies(result.accessToken, result.refreshToken, result.expiresIn), ...clearOAuthAttemptCookies()]);
+    } catch {
+      return redirect(res, '/#profile?auth=google-error', clearOAuthAttemptCookies());
+    }
   }
   // Supabase recovery emails return here with credentials in the URL fragment.
   // Serve the single-page app without handing that fragment to the web server.

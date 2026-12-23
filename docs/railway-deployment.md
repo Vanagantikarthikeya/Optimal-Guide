@@ -58,6 +58,14 @@ to OG. Set the recovery redirect to `https://<your-app>.up.railway.app/auth/reco
 (and the matching local path during local testing); OG verifies the returned
 recovery token on the server before it displays the new-password form.
 
+For Google sign-in, enable Google under **Authentication → Providers** in
+Supabase and keep its Google client ID and secret in Supabase—not Railway or
+the browser. In Google Cloud, the authorized redirect URI must be
+`https://<your-project-ref>.supabase.co/auth/v1/callback`. Add
+`https://<your-app>.up.railway.app/auth/callback` (and the matching local URL)
+to Supabase Auth's allowed redirect URLs. OG then performs the final PKCE code
+exchange on its server and creates its normal secure session cookies.
+
 ## Production acceptance check
 
 After deployment:
@@ -69,9 +77,12 @@ After deployment:
    sign in and save a profile.
 4. Request a password reset, use the email link once, set a new password, and
    confirm that the old password no longer works.
-5. Confirm that a code submission says verified evaluation is unavailable
+5. Select **Continue with Google**, complete Google authorization with a
+   non-production test account, and confirm OG returns to the signed-in
+   profile without storing a token in browser storage.
+6. Confirm that a code submission says verified evaluation is unavailable
    rather than reporting an invented verdict.
-6. Check the Railway logs contain no passwords, access tokens, API keys, or
+7. Check the Railway logs contain no passwords, access tokens, API keys, or
    private test data.
 
 If the Turnstile widget is not configured, OG deliberately blocks sign-up and
